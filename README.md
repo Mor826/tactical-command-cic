@@ -9,10 +9,8 @@
 
 ## 🎮 プレイ方法
 
-ビルド不要・外部サーバー不要のスタンドアロンWebゲームです。
-
-1. フォルダ内の **`index.html`** をPCブラウザ（Chrome / Edge / Firefox / Safari 等）で直接開くだけで即プレイできます。
-2. GitHub Pages / Netlify / Cloudflare Pages / itch.io などの静的ホスティングへそのままアップロードしても動作します。
+- **Web版（GitHub Pages）**：https://mor826.github.io/tactical-command-cic/
+- **ローカル実行**：ビルド不要・外部サーバー不要です。フォルダ内の **`index.html`** をPCブラウザ（Chrome / Edge / Firefox / Safari 等）で直接開くだけで即プレイできます。
 
 ### 推奨環境
 - **PCブラウザ（横幅 1280px 以上推奨）**
