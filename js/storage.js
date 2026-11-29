@@ -1,0 +1,255 @@
+// localStorage による共有閻魔帳＆キャンペーンセーブ管理
+window.CIC = window.CIC || {};
+
+window.CIC.Storage = (function () {
+  const KEY_ENMA = 'tactical_command_cic_shared_enma_v1';
+  const KEY_SAVE = 'tactical_command_cic_campaign_save_v1';
+  const KEY_RANKING = 'tactical_command_cic_rankings_v1';
+  const KEY_HARD_UNLOCKED = 'tactical_command_cic_hard_unlocked_v1';
+
+  // アーケード風総合スコアランキングの初期ライバル記録（厳格化後のスコア帯に整合）
+  const DEFAULT_RANKINGS = [
+    { id: 'def_1', callsign: 'VALKYRIE', score: 34800, difficulty: 'NORMAL', grandTitle: '伝説の千里眼・救国の名将', statsText: '統94/知92/仁96', wins: 6, ff: 0, date: '2026-01-20', isDefault: true },
+    { id: 'def_2', callsign: 'IRON-FOX', score: 29600, difficulty: 'NORMAL', grandTitle: '伝説の千里眼・救国の名将', statsText: '統88/知85/人82', wins: 6, ff: 0, date: '2026-01-16', isDefault: true },
+    { id: 'def_3', callsign: 'CIC-ZERO', score: 24200, difficulty: 'NORMAL', grandTitle: '不屈の戦術指揮官', statsText: '統82/知78/政74', wins: 5, ff: 1, date: '2026-01-12', isDefault: true },
+    { id: 'def_4', callsign: 'AEGIS-HQ', score: 19500, difficulty: 'EASY', grandTitle: '歴戦のCIC司令官', statsText: '統70/知68/仁70', wins: 5, ff: 2, date: '2026-01-08', isDefault: true },
+    { id: 'def_5', callsign: 'ROOKIE01', score: 14800, difficulty: 'EASY', grandTitle: '混沌の司令室・問題児たちの守護神', statsText: '統58/人64/政52', wins: 4, ff: 5, date: '2026-01-04', isDefault: true }
+  ];
+
+  function isHardUnlocked() {
+    try {
+      if (localStorage.getItem(KEY_HARD_UNLOCKED) === '1') return true;
+      // 既にプレイヤーのランキング記録が1件でもあればクリア済みとして自動解放
+      const list = getRankings();
+      return list.some(r => !r.isDefault);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function unlockHardMode() {
+    try {
+      localStorage.setItem(KEY_HARD_UNLOCKED, '1');
+    } catch (e) { /* ignore */ }
+  }
+
+  function getRankings() {
+    try {
+      const raw = localStorage.getItem(KEY_RANKING);
+      const list = raw ? JSON.parse(raw) : DEFAULT_RANKINGS.slice();
+      if (!Array.isArray(list) || list.length === 0) return DEFAULT_RANKINGS.slice();
+      return list.sort((a, b) => b.score - a.score);
+    } catch (e) {
+      return DEFAULT_RANKINGS.slice();
+    }
+  }
+
+  function addRankingEntry(callsign, summary) {
+    const clean = (callsign || 'COMMANDER').toUpperCase().replace(/[^A-Z0-9\-_]/g, '').slice(0, 10) || 'COMMANDER';
+    const d = new Date();
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const cs = summary.commanderStats || null;
+    const statsText = cs
+      ? `統${cs.leadership}/知${cs.intelligence}/人${cs.hr}/政${cs.politics}/望${cs.charisma}/仁${cs.benevolence}`
+      : '—';
+    const entry = {
+      id: 'rk_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      callsign: clean,
+      score: Math.round(summary.finalScore || 0),
+      difficulty: summary.diffLabel || 'NORMAL',
+      grandTitle: summary.grandTitle || '歴戦のCIC司令官',
+      statsText: statsText,
+      wins: summary.wins || 0,
+      ff: summary.totalFF || 0,
+      date: dateStr,
+      isDefault: false
+    };
+    const list = getRankings();
+    list.push(entry);
+    list.sort((a, b) => b.score - a.score);
+    const trimmed = list.slice(0, 20);
+    try {
+      localStorage.setItem(KEY_RANKING, JSON.stringify(trimmed));
+    } catch (e) { /* ignore */ }
+    return { entry: entry, list: trimmed };
+  }
+
+  // 共有閻魔帳（キャラ名をキーに全周回でメモ・付箋・評価を共有！）
+  function loadSharedEnma() {
+    try {
+      const raw = localStorage.getItem(KEY_ENMA);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveSharedEnma(map) {
+    try {
+      localStorage.setItem(KEY_ENMA, JSON.stringify(map || {}));
+    } catch (e) {
+      // ignore quota errors
+    }
+  }
+
+  // 特定キャラの閻魔帳ノートを共有ストレージへ保存
+  function syncOfficerNoteToShared(officer) {
+    if (!officer || !officer.name) return;
+    const map = loadSharedEnma();
+    map[officer.name] = {
+      tags: Array.isArray(officer.notes.tags) ? officer.notes.tags.slice() : [],
+      rating: officer.notes.rating || 0,
+      memo: officer.notes.memo || ''
+    };
+    saveSharedEnma(map);
+  }
+
+  // ロスター全員へ共有閻魔帳のメモを適用（ニューゲーム時はHARDランダム内通者汚染を防ぐため mole_suspect タグのみ自動リセット）
+  function applySharedEnmaToRoster(roster, isNewGame) {
+    if (!roster) return;
+    const map = loadSharedEnma();
+    const all = [].concat(roster.fieldOfficers || [], roster.hqOfficers || [], roster.pool || []);
+    let mapChanged = false;
+    all.forEach((o) => {
+      if (map[o.name]) {
+        let tags = Array.isArray(map[o.name].tags) ? map[o.name].tags.slice() : [];
+        if (isNewGame && tags.includes('mole_suspect')) {
+          tags = tags.filter(t => t !== 'mole_suspect');
+          map[o.name].tags = tags;
+          mapChanged = true;
+        }
+        o.notes = {
+          tags: tags,
+          rating: map[o.name].rating || 0,
+          memo: map[o.name].memo || ''
+        };
+      }
+    });
+    if (mapChanged) saveSharedEnma(map);
+  }
+
+  // キャンペーンセーブ（関数は除外してJSON化）
+  function saveCampaign(camp) {
+    if (!camp) return;
+    try {
+      const data = {
+        savedAt: new Date().toLocaleString('ja-JP'),
+        difficulty: camp.difficulty || 'normal',
+        stageIndex: camp.stageIndex,
+        budget: camp.budget,
+        hqFavor: camp.hqFavor !== undefined ? camp.hqFavor : 75,
+        propagandaAdvantage: camp.propagandaAdvantage,
+        realAdvantage: camp.realAdvantage,
+        maxFieldSlots: camp.maxFieldSlots || 6,
+        unitTiers: camp.unitTiers || {},
+        stashedFireOfficer: camp.stashedFireOfficer || null,
+        upgrades: camp.upgrades,
+        roster: camp.roster,
+        promotionSlots: camp.promotionSlots,
+        welfareUsed: camp.welfareUsed,
+        appraisalStats: camp.appraisalStats || null,
+        moleBonusScore: camp.moleBonusScore || 0,
+        seenBanterIds: camp.seenBanterIds || [],
+        pendingIntermissionLogs: camp.pendingIntermissionLogs || [],
+        relations: camp.relations || {},
+        dialogueLevels: camp.dialogueLevels || {},
+        recentWelfareKeys: camp.recentWelfareKeys || [],
+        history: camp.history
+      };
+      localStorage.setItem(KEY_SAVE, JSON.stringify(data));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function hasCampaignSave() {
+    try {
+      return !!localStorage.getItem(KEY_SAVE);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadCampaign() {
+    try {
+      const raw = localStorage.getItem(KEY_SAVE);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      data.petitions = [];
+      applySharedEnmaToRoster(data.roster);
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearCampaignSave() {
+    try {
+      localStorage.removeItem(KEY_SAVE);
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // キャンペーン・共有閻魔帳・ランキング・HARD解放をまとめたJSONバックアップ出力
+  function exportBackupJson() {
+    const payload = {
+      app: 'TACTICAL_COMMAND_CIC',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      enma: loadSharedEnma(),
+      save: null,
+      rankings: null,
+      hardUnlocked: isHardUnlocked()
+    };
+    try {
+      const rawSave = localStorage.getItem(KEY_SAVE);
+      if (rawSave) payload.save = JSON.parse(rawSave);
+      const rawRank = localStorage.getItem(KEY_RANKING);
+      if (rawRank) payload.rankings = JSON.parse(rawRank);
+    } catch (e) { /* ignore */ }
+    return JSON.stringify(payload, null, 2);
+  }
+
+  // JSONバックアップからの安全復元
+  function importBackupJson(jsonText) {
+    try {
+      const data = JSON.parse(jsonText);
+      if (!data || data.app !== 'TACTICAL_COMMAND_CIC') {
+        return { ok: false, error: 'TACTICAL COMMAND: CIC のバックアップファイルではありません。' };
+      }
+      if (data.enma && typeof data.enma === 'object') {
+        localStorage.setItem(KEY_ENMA, JSON.stringify(data.enma));
+      }
+      if (data.save && typeof data.save === 'object') {
+        localStorage.setItem(KEY_SAVE, JSON.stringify(data.save));
+      }
+      if (Array.isArray(data.rankings)) {
+        localStorage.setItem(KEY_RANKING, JSON.stringify(data.rankings));
+      }
+      if (data.hardUnlocked) {
+        localStorage.setItem(KEY_HARD_UNLOCKED, '1');
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: 'JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。' };
+    }
+  }
+
+  return {
+    loadSharedEnma: loadSharedEnma,
+    saveSharedEnma: saveSharedEnma,
+    syncOfficerNoteToShared: syncOfficerNoteToShared,
+    applySharedEnmaToRoster: applySharedEnmaToRoster,
+    saveCampaign: saveCampaign,
+    hasCampaignSave: hasCampaignSave,
+    loadCampaign: loadCampaign,
+    clearCampaignSave: clearCampaignSave,
+    getRankings: getRankings,
+    addRankingEntry: addRankingEntry,
+    isHardUnlocked: isHardUnlocked,
+    unlockHardMode: unlockHardMode,
+    exportBackupJson: exportBackupJson,
+    importBackupJson: importBackupJson
+  };
+})();

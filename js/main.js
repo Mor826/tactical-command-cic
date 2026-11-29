@@ -1,0 +1,2415 @@
+// メイン制御・UIバインディング・顔グラ・閻魔帳・AARリプレイ・インターミッション
+window.CIC = window.CIC || {};
+
+(function () {
+  let campaign = null;
+  let sim = null;
+  let logTab = 'all';
+  let hoverPos = null;
+  let lastFrame = 0;
+  let uiAccum = 0;
+  let currentEnmaOfficer = null;
+  let tempRating = 0;
+  let aarViewMode = 'overlay';
+  let lastRenderedLogKey = '';
+  let imTab = 'budget';
+  let swapSelectedId = null;
+  let galleryTab = 'core';
+  let galleryRoster = null;
+  let appraisalCandidates = [];
+  let appraisalGrades = {};
+  let appraisalAdvisorId = null;
+  let currentAdvice = { summary: '', byId: {} };
+
+  const els = {
+    canvas: document.getElementById('tacticalCanvas'),
+    aarCanvas: document.getElementById('aarCanvas'),
+    uiStageTitle: document.getElementById('uiStageTitle'),
+    uiStagePremise: document.getElementById('uiStagePremise'),
+    uiTime: document.getElementById('uiTime'),
+    uiHqHp: document.getElementById('uiHqHp'),
+    uiHqGuard: document.getElementById('uiHqGuard'),
+    uiCivDmg: document.getElementById('uiCivDmg'),
+    uiRepKills: document.getElementById('uiRepKills'),
+    uiExpEnemies: document.getElementById('uiExpEnemies'),
+    uiAmmo: document.getElementById('uiAmmo'),
+    uiReserve: document.getElementById('uiReserve'),
+    uiDecCount: document.getElementById('uiDecCount'),
+    uiQueueText: document.getElementById('uiQueueText'),
+    uiQueueFill: document.getElementById('uiQueueFill'),
+    uiQueueLen: document.getElementById('uiQueueLen'),
+    uiSelectedHint: document.getElementById('uiSelectedHint'),
+    decisionList: document.getElementById('decisionList'),
+    hqList: document.getElementById('hqList'),
+    logList: document.getElementById('logList'),
+    unitDock: document.getElementById('unitDock'),
+    btnPause: document.getElementById('btnPause'),
+    btnSpeed: document.getElementById('btnSpeed'),
+    btnHelp: document.getElementById('btnHelp'),
+    btnDebugLog: document.getElementById('btnDebugLog'),
+    btnTitle: document.getElementById('btnTitle'),
+    btnBgm: document.getElementById('btnBgm'),
+    btnMute: document.getElementById('btnMute'),
+    btnRetreat: document.getElementById('btnRetreat'),
+    titleOverlay: document.getElementById('titleOverlay'),
+    titleHiScore: document.getElementById('titleHiScore'),
+    btnTitleNew: document.getElementById('btnTitleNew'),
+    btnTitleLoad: document.getElementById('btnTitleLoad'),
+    btnTitleRanking: document.getElementById('btnTitleRanking'),
+    btnTitleGallery: document.getElementById('btnTitleGallery'),
+    btnTitleHelp: document.getElementById('btnTitleHelp'),
+    titleSaveInfo: document.getElementById('titleSaveInfo'),
+    rankingOverlay: document.getElementById('rankingOverlay'),
+    rankingTableBody: document.getElementById('rankingTableBody'),
+    btnCloseRanking: document.getElementById('btnCloseRanking'),
+    galleryOverlay: document.getElementById('galleryOverlay'),
+    galleryGrid: document.getElementById('galleryGrid'),
+    btnCloseGallery: document.getElementById('btnCloseGallery'),
+    btnArtillery: document.getElementById('btnArtillery'),
+    btnRecon: document.getElementById('btnRecon'),
+    btnEccm: document.getElementById('btnEccm'),
+    btnReserve: document.getElementById('btnReserve'),
+    btnMoveAdvance: document.getElementById('btnMoveAdvance'),
+    btnMoveDefend: document.getElementById('btnMoveDefend'),
+    btnMoveRetreat: document.getElementById('btnMoveRetreat'),
+    briefingOverlay: document.getElementById('briefingOverlay'),
+    briefTitle: document.getElementById('briefTitle'),
+    briefSummary: document.getElementById('briefSummary'),
+    briefDialogues: document.getElementById('briefDialogues'),
+    briefGoal: document.getElementById('briefGoal'),
+    briefPremise: document.getElementById('briefPremise'),
+    btnStartOp: document.getElementById('btnStartOp'),
+    tacticalPopupOverlay: document.getElementById('tacticalPopupOverlay'),
+    tacticalPopupCard: document.getElementById('tacticalPopupCard'),
+    tacticalPopupBadge: document.getElementById('tacticalPopupBadge'),
+    tacticalPopupStep: document.getElementById('tacticalPopupStep'),
+    tacticalPopupTitle: document.getElementById('tacticalPopupTitle'),
+    tacticalPopupSpeakerRow: document.getElementById('tacticalPopupSpeakerRow'),
+    tacticalPopupPortrait: document.getElementById('tacticalPopupPortrait'),
+    tacticalPopupSpeakerName: document.getElementById('tacticalPopupSpeakerName'),
+    tacticalPopupQuote: document.getElementById('tacticalPopupQuote'),
+    tacticalPopupBody: document.getElementById('tacticalPopupBody'),
+    btnPopupSkip: document.getElementById('btnPopupSkip'),
+    btnPopupPrev: document.getElementById('btnPopupPrev'),
+    btnPopupNext: document.getElementById('btnPopupNext'),
+    helpOverlay: document.getElementById('helpOverlay'),
+    btnCloseHelp: document.getElementById('btnCloseHelp'),
+    debugOverlay: document.getElementById('debugOverlay'),
+    debugTextArea: document.getElementById('debugTextArea'),
+    debugCopyStatus: document.getElementById('debugCopyStatus'),
+    btnCopyDebug: document.getElementById('btnCopyDebug'),
+    btnCloseDebug: document.getElementById('btnCloseDebug'),
+    enmaOverlay: document.getElementById('enmaOverlay'),
+    enmaTitle: document.getElementById('enmaTitle'),
+    enmaPortrait: document.getElementById('enmaPortrait'),
+    enmaHeaderInfo: document.getElementById('enmaHeaderInfo'),
+    enmaBossComment: document.getElementById('enmaBossComment'),
+    enmaCareerBody: document.getElementById('enmaCareerBody'),
+    enmaTagPicker: document.getElementById('enmaTagPicker'),
+    enmaStars: document.getElementById('enmaStars'),
+    enmaMemo: document.getElementById('enmaMemo'),
+    btnSaveEnma: document.getElementById('btnSaveEnma'),
+    btnCloseEnma: document.getElementById('btnCloseEnma'),
+    aarOverlay: document.getElementById('aarOverlay'),
+    aarBanner: document.getElementById('aarBanner'),
+    aarSlider: document.getElementById('aarSlider'),
+    aarReplayTime: document.getElementById('aarReplayTime'),
+    aarEventList: document.getElementById('aarEventList'),
+    btnToIntermission: document.getElementById('btnToIntermission'),
+    btnToEnding: document.getElementById('btnToEnding'),
+    btnRestart: document.getElementById('btnRestart'),
+    appraisalOverlay: document.getElementById('appraisalOverlay'),
+    appraisalAdvisorBar: document.getElementById('appraisalAdvisorBar'),
+    appraisalSummaryBar: document.getElementById('appraisalSummaryBar'),
+    appraisalList: document.getElementById('appraisalList'),
+    btnCopyAppraisalDebug: document.getElementById('btnCopyAppraisalDebug'),
+    btnConfirmAppraisal: document.getElementById('btnConfirmAppraisal'),
+    intermissionOverlay: document.getElementById('intermissionOverlay'),
+    imPoliticalBanner: document.getElementById('imPoliticalBanner'),
+    imPropPct: document.getElementById('imPropPct'),
+    imPropFill: document.getElementById('imPropFill'),
+    imHqFavor: document.getElementById('imHqFavor'),
+    imBudget: document.getElementById('imBudget'),
+    imTabContent: document.getElementById('imTabContent'),
+    btnNextStage: document.getElementById('btnNextStage'),
+    endingOverlay: document.getElementById('endingOverlay'),
+    endingBody: document.getElementById('endingBody'),
+    btnEndToTitle: document.getElementById('btnEndToTitle')
+  };
+
+  function getPortrait(officer, size, mood) {
+    if (!officer || !window.CIC.Portraits) return '';
+    return window.CIC.Portraits.getSvg(officer, size || 34, mood || 'normal');
+  }
+
+  function showTitleScreen() {
+    if (sim) sim.state.paused = true;
+    els.briefingOverlay.classList.add('hidden');
+    els.aarOverlay.classList.add('hidden');
+    els.intermissionOverlay.classList.add('hidden');
+    els.galleryOverlay.classList.add('hidden');
+    els.endingOverlay.classList.add('hidden');
+    if (els.rankingOverlay) els.rankingOverlay.classList.add('hidden');
+    els.titleOverlay.classList.remove('hidden');
+
+    if (window.CIC.Audio) window.CIC.Audio.setBgmMode('BRIEFING');
+
+    // トップHI-SCOREバナー更新
+    if (els.titleHiScore && window.CIC.Storage) {
+      const topRank = window.CIC.Storage.getRankings()[0];
+      if (topRank) {
+        els.titleHiScore.innerHTML = `HI-SCORE &nbsp; <span>${topRank.score.toLocaleString()}</span> &nbsp; <small style="color:#94a3b8;">BY ${topRank.callsign}</small>`;
+        els.titleHiScore.style.display = 'inline-block';
+      } else {
+        els.titleHiScore.style.display = 'none';
+      }
+    }
+
+    // HARDボタン解放状態更新（1回クリアまたは ?debug=1 で解放）
+    const btnDiffHard = document.getElementById('btnDiffHard');
+    const isDebugUrl = window.location && window.location.search && window.location.search.includes('debug=1');
+    const hardUnlocked = isDebugUrl || (window.CIC.Storage && window.CIC.Storage.isHardUnlocked && window.CIC.Storage.isHardUnlocked());
+    if (btnDiffHard) {
+      btnDiffHard.disabled = !hardUnlocked;
+      btnDiffHard.classList.toggle('locked', !hardUnlocked);
+      btnDiffHard.innerHTML = hardUnlocked
+        ? `🔥 HARD<small>地獄の中間管理職（1.50x／ご子息最終戦まで居座り・強内通者OP5まで強制参戦・劣悪予算削減）</small>`
+        : `🔒 HARD（1回クリアで解放）<small>地獄の中間管理職（1.50x／ご子息最終戦まで居座り・強内通者OP5まで強制参戦・劣悪予算削減）</small>`;
+    }
+
+    const saved = window.CIC.Storage ? window.CIC.Storage.loadCampaign() : null;
+    els.btnTitleLoad.disabled = !saved;
+    if (saved) {
+      const st = window.CIC.Campaign.STAGES[Math.min(saved.stageIndex, window.CIC.Campaign.STAGES.length - 1)];
+      els.titleSaveInfo.textContent = `再開可能：${st.name} ／ 予算 ${saved.budget} Cr（保存：${saved.savedAt || '-'}）`;
+    } else {
+      els.titleSaveInfo.textContent = 'セーブデータがありません（作戦終了・インターミッション時に自動保存）';
+    }
+  }
+
+  function openRankingModal(highlightId) {
+    if (!els.rankingOverlay || !els.rankingTableBody || !window.CIC.Storage) return;
+    const list = window.CIC.Storage.getRankings();
+    els.rankingTableBody.innerHTML = list.slice(0, 10).map((r, idx) => {
+      const num = idx + 1;
+      const medal = num === 1 ? 'rank-gold' : (num === 2 ? 'rank-silver' : (num === 3 ? 'rank-bronze' : ''));
+      const rankTxt = num === 1 ? '1ST' : (num === 2 ? '2ND' : (num === 3 ? '3RD' : `${num}TH`));
+      const isNew = highlightId && r.id === highlightId;
+      const diffCls = (r.difficulty || 'NORMAL').toLowerCase();
+      return `
+        <tr class="${medal} ${isNew ? 'arcade-highlight' : ''}">
+          <td>${rankTxt}</td>
+          <td>${r.callsign}${isNew ? '<span class="arc-new">NEW!</span>' : ''}</td>
+          <td><span class="diff-badge ${diffCls}" style="margin:0;">${r.difficulty || 'NORMAL'}</span></td>
+          <td><strong>${(r.score || 0).toLocaleString()}</strong></td>
+          <td style="text-align:left;font-family:inherit;">${r.grandTitle || '—'}${r.statsText ? `<br><small style="color:#7dd3fc;font-family:monospace;">${r.statsText}</small>` : ''}</td>
+          <td>${r.wins || 0}/6</td>
+          <td style="color:${(r.ff || 0) > 0 ? '#f87171' : '#4ade80'};">${r.ff || 0}</td>
+          <td>${r.date || '—'}</td>
+        </tr>
+      `;
+    }).join('');
+    els.rankingOverlay.classList.remove('hidden');
+  }
+
+  function openGallery() {
+    galleryRoster = campaign ? campaign.roster : window.CIC.Personnel.createInitialRosterAndPool();
+    if (window.CIC.Storage) window.CIC.Storage.applySharedEnmaToRoster(galleryRoster);
+    els.galleryOverlay.classList.remove('hidden');
+    renderGallery();
+  }
+
+  function renderGallery() {
+    if (!galleryRoster) return;
+    document.querySelectorAll('[data-gtab]').forEach(b => b.classList.toggle('active', b.dataset.gtab === galleryTab));
+
+    const core = galleryRoster.fieldOfficers.concat(galleryRoster.hqOfficers);
+    const pool = galleryRoster.pool || [];
+    let list = core;
+    if (galleryTab === 'pool') list = pool;
+    if (galleryTab === 'noted') {
+      list = core.concat(pool).filter(o => (o.notes.tags && o.notes.tags.length > 0) || o.notes.rating > 0 || (o.notes.memo && o.notes.memo.trim().length > 0));
+    }
+
+    if (list.length === 0) {
+      els.galleryGrid.innerHTML = '<div style="color:#94a3b8;padding:12px;">まだ閻魔帳にメモが記入された人員はいません。キャラをクリックして付箋やメモを残してみましょう！</div>';
+      return;
+    }
+
+    els.galleryGrid.innerHTML = list.map(o => {
+      const stars = o.notes.rating ? '★'.repeat(o.notes.rating) + '☆'.repeat(5 - o.notes.rating) : '未評価';
+      return `
+        <div class="im-card" data-off="${o.id}" style="cursor:pointer;">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:5px;">
+            ${getPortrait(o, 44)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:bold;color:#fff;">${o.rank} ${o.name}（${o.age}歳）${renderTagBadges(o)}</div>
+              <div style="font-size:10.5px;color:#93c5fd;">${o.slotLabel || '予備役'} ／ ${o.bio.academy}</div>
+              <div style="font-size:10.5px;color:#facc15;">仮評価: ${stars}</div>
+            </div>
+          </div>
+          <div style="font-size:10.5px;color:#fde68a;margin-bottom:4px;">${o.bio.bossComment}</div>
+          ${o.notes.memo ? `<div style="font-size:11px;color:#e2e8f0;background:#08121f;padding:4px 6px;border-radius:3px;">📓 ${o.notes.memo}</div>` : '<div style="font-size:10px;color:#64748b;">クリックして閻魔帳を編集</div>'}
+        </div>
+      `;
+    }).join('');
+  }
+
+  let selectedDifficulty = 'normal';
+
+  function startNewCampaign() {
+    campaign = window.CIC.Campaign.createCampaign(selectedDifficulty);
+    if (window.CIC.Storage) {
+      window.CIC.Storage.applySharedEnmaToRoster(campaign.roster, true);
+      window.CIC.Storage.saveCampaign(campaign);
+    }
+    els.titleOverlay.classList.add('hidden');
+    startCurrentStage();
+  }
+
+  function loadSavedCampaign() {
+    const saved = window.CIC.Storage ? window.CIC.Storage.loadCampaign() : null;
+    if (!saved) return;
+    campaign = saved;
+    els.titleOverlay.classList.add('hidden');
+    startCurrentStage();
+  }
+
+  function startCurrentStage() {
+    if (window.CIC.Campaign && window.CIC.Campaign.applyStageStartPolitics) {
+      window.CIC.Campaign.applyStageStartPolitics(campaign);
+    }
+    sim = window.CIC.Sim.createSimulation(campaign);
+    if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+    lastRenderedLogKey = '';
+    const stage = sim.state.stage;
+
+    els.uiStageTitle.textContent = `作戦盤：${stage.name}`;
+    els.uiStagePremise.textContent = `事前情報：${stage.premiseText}`;
+    const diffBadge = document.getElementById('uiDiffBadge');
+    if (diffBadge) {
+      const diff = (campaign && campaign.difficulty) || 'normal';
+      diffBadge.textContent = diff === 'hard' ? 'HARD' : (diff === 'easy' ? 'EASY' : 'NORMAL');
+      diffBadge.className = `diff-badge ${diff}`;
+    }
+    els.briefTitle.textContent = `TACTICAL COMMAND: CIC — ${stage.name}`;
+    els.briefSummary.textContent = stage.summary;
+    els.briefGoal.textContent = `${sim.formatTime(stage.duration)}、司令部と市街地を防衛せよ。`;
+    els.briefPremise.textContent = stage.premiseText;
+
+    // マップ開始直前の会話調通信ブリーフィングを描画！
+    if (els.briefDialogues && window.CIC.Campaign.getStageBriefingDialogues) {
+      const lines = window.CIC.Campaign.getStageBriefingDialogues(campaign, stage);
+      els.briefDialogues.innerHTML = lines.map((item) => {
+        const off = item.officer;
+        const portraitHtml = off ? getPortrait(off, 42) : '';
+        const nameTxt = off ? `${off.slotLabel} — ${off.rank} ${off.name}` : 'CIC通信';
+        const nepoCls = (off && off.isNepotismSon) ? 'is-nepo' : '';
+        return `
+          <div class="brief-comm-row ${nepoCls}">
+            ${portraitHtml}
+            <div style="flex:1;min-width:0;">
+              <div class="brief-comm-name">${nameTxt}</div>
+              <div class="brief-comm-text">「${item.text}」</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    if (window.CIC.Audio) {
+      window.CIC.Audio.setBgmMode('BRIEFING');
+      window.CIC.Audio.commTx();
+    }
+
+    els.aarOverlay.classList.add('hidden');
+    els.intermissionOverlay.classList.add('hidden');
+    els.endingOverlay.classList.add('hidden');
+    els.briefingOverlay.classList.remove('hidden');
+    renderAllUI();
+  }
+
+  function findOfficerById(id) {
+    if (!id) return null;
+    const src = campaign ? campaign.roster : galleryRoster;
+    if (!src) return null;
+    const all = src.fieldOfficers.concat(src.hqOfficers, src.pool || []);
+    return all.find(o => o.id === id) || null;
+  }
+
+  function renderTagBadges(officer) {
+    if (!officer || !officer.notes.tags.length) return '';
+    return officer.notes.tags.map((tid) => {
+      const def = window.CIC.Personnel.NOTE_TAGS.find(t => t.id === tid);
+      if (!def) return '';
+      return `<span class="tag-badge" style="background:${def.color};">${def.label}</span>`;
+    }).join('');
+  }
+
+  function renderTopMetrics() {
+    const s = sim.state;
+    els.uiTime.textContent = `${sim.formatTime(s.time)} / ${sim.formatTime(s.duration)}`;
+    els.uiHqHp.textContent = `${Math.round(s.hqHp)}%`;
+    els.uiHqGuard.textContent = `${s.hqGuardLevel}`;
+    els.uiCivDmg.textContent = `${Math.round(s.civilianDamage)}%`;
+    els.uiRepKills.textContent = `${s.reportedKills}`;
+    els.uiExpEnemies.textContent = `${s.briefingExpected}`;
+    els.uiAmmo.textContent = `${s.artilleryAmmo}`;
+    els.uiReserve.textContent = `${s.reserveCount}`;
+    els.btnPause.textContent = s.paused ? '再開 (Space)' : 'ポーズ (Space)';
+    els.btnSpeed.textContent = `${s.speed}x`;
+
+    const hqBusyRem = Math.max(0, Math.ceil((s.hqCallBusyUntil || 0) - s.time));
+    if (hqBusyRem > 0) {
+      const pct = Math.min(100, Math.round(((22 - hqBusyRem) / 22) * 100));
+      els.uiQueueText.textContent = `📞 上層部対応中（残り${hqBusyRem}s）— 決裁・直接操作不可！`;
+      els.uiQueueText.style.color = '#fbbf24';
+      els.uiQueueFill.style.width = `${pct}%`;
+      els.uiQueueFill.style.background = '#f59e0b';
+    } else if (s.activeCommand) {
+      const pct = Math.min(100, Math.round(((s.activeCommand.duration - s.activeCommand.remaining) / s.activeCommand.duration) * 100));
+      els.uiQueueText.textContent = `実行中: ${s.activeCommand.label}`;
+      els.uiQueueText.style.color = '#bae6fd';
+      els.uiQueueFill.style.width = `${pct}%`;
+      els.uiQueueFill.style.background = '';
+    } else {
+      els.uiQueueText.textContent = '司令官処理キュー：待機中';
+      els.uiQueueText.style.color = '#bae6fd';
+      els.uiQueueFill.style.width = '0%';
+      els.uiQueueFill.style.background = '';
+    }
+    els.uiQueueLen.textContent = `待機: ${s.commandQueue.length}件`;
+
+    els.btnArtillery.disabled = s.artilleryAmmo <= 0 || s.artilleryCooldown > 0;
+    els.btnArtillery.textContent = s.artilleryCooldown > 0 ? `🎯砲撃(${Math.ceil(s.artilleryCooldown)}s)` : `🎯砲撃支援(${s.artilleryAmmo})`;
+    els.btnRecon.disabled = s.reconCooldown > 0;
+    els.btnRecon.textContent = s.reconCooldown > 0 ? `📡偵察(${Math.ceil(s.reconCooldown)}s)` : `📡偵察集中`;
+    els.btnEccm.disabled = s.eccmCooldown > 0;
+    els.btnEccm.textContent = s.time < s.eccmActiveUntil ? `🔐ECCM稼働中` : (s.eccmCooldown > 0 ? `🔐ECCM(${Math.ceil(s.eccmCooldown)}s)` : `🔐暗号切替`);
+    els.btnReserve.disabled = s.reserveCount <= 0;
+    els.btnReserve.textContent = `🛡予備隊投入(${s.reserveCount})`;
+
+    const selU = s.units.find(u => u.id === s.selectedUnitId);
+    els.uiSelectedHint.textContent = selU ? `選択部隊: ${selU.name}(${selU.officer.name})` : '';
+
+    [
+      [els.btnArtillery, 'artillery'],
+      [els.btnRecon, 'recon'],
+      [els.btnReserve, 'reserve'],
+      [els.btnMoveAdvance, 'move_advance'],
+      [els.btnMoveDefend, 'move_defend'],
+      [els.btnMoveRetreat, 'move_retreat']
+    ].forEach(([btn, mode]) => {
+      btn.classList.toggle('active-mode', s.pendingMapAction === mode);
+    });
+  }
+
+  let lastRenderedDecisionKey = '';
+  function renderDecisions(force) {
+    const decs = sim.state.decisions;
+    const hqBusyRem = Math.max(0, Math.ceil((sim.state.hqCallBusyUntil || 0) - sim.state.time));
+    els.uiDecCount.textContent = hqBusyRem > 0 ? `📞拘束${hqBusyRem}s (${decs.length}件)` : `${decs.length}件`;
+    if (decs.length === 0) {
+      const emptyKey = hqBusyRem > 0 ? `busy_${hqBusyRem}` : 'empty';
+      if (!force && lastRenderedDecisionKey === emptyKey) return;
+      lastRenderedDecisionKey = emptyKey;
+      els.decisionList.innerHTML = hqBusyRem > 0
+        ? `<div style="color:#fbbf24;font-size:11px;padding:8px;font-weight:bold;">📞 上層部の電話対応中（残り${hqBusyRem}秒）…現在決裁・操作不可！</div>`
+        : '<div style="color:#64748b;font-size:11px;padding:8px;">現在、司令官の決裁待ち案件はありません。</div>';
+      return;
+    }
+
+    // 決裁カード構成（ID・申請元タグ）が変わっていなければDOM破棄せず、残り秒数だけ部分更新（クリック取りこぼし完全防止！）
+    const structKey = decs.map(d => `${d.id}_${d.senderOfficer ? (d.senderOfficer.notes.tags || []).join(',') : ''}`).join('|');
+    if (!force && lastRenderedDecisionKey === structKey) {
+      decs.forEach((d) => {
+        const rem = Math.max(0, Math.ceil(d.expiresAt - sim.state.time));
+        const timerEl = els.decisionList.querySelector(`[data-dectimer="${d.id}"]`);
+        if (timerEl) timerEl.textContent = `残${rem}s`;
+      });
+      return;
+    }
+    lastRenderedDecisionKey = structKey;
+
+    els.decisionList.innerHTML = decs.map((d) => {
+      const rem = Math.max(0, Math.ceil(d.expiresAt - sim.state.time));
+      const senderTag = d.senderOfficer ? renderTagBadges(d.senderOfficer) : '';
+      const decMood = (window.CIC.Portraits && window.CIC.Portraits.inferMood) ? window.CIC.Portraits.inferMood((d.title || '') + ' ' + (d.advisorNote || ''), d.severity, d.senderOfficer) : 'normal';
+      const face = d.senderOfficer ? getPortrait(d.senderOfficer, 32, decMood) : '';
+      return `
+        <div class="decision-card ${d.severity === 'urgent' ? 'urgent' : ''}">
+          <div class="decision-title">${d.title} <span data-dectimer="${d.id}" style="float:right;color:#fbbf24;font-size:10px;">残${rem}s</span></div>
+          ${d.senderOfficer ? `
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+              ${face}
+              <div style="font-size:10.5px;color:#94a3b8;">申請元: <span class="log-sender" data-off="${d.senderOfficer.id}">${d.senderOfficer.rank} ${d.senderOfficer.name}</span>${senderTag}</div>
+            </div>
+          ` : ''}
+          ${d.advisorNote ? `<div class="decision-note">${d.advisorNote}</div>` : ''}
+          ${d.intelNote ? `<div class="decision-note intel">${d.intelNote}</div>` : ''}
+          <div class="decision-actions">
+            <button class="btn primary btn-xs" data-dec="${d.id}" data-act="approve">承認</button>
+            <button class="btn danger btn-xs" data-dec="${d.id}" data-act="reject">却下</button>
+            <button class="btn warn btn-xs" data-dec="${d.id}" data-act="counter_fake" title="敵の偽無線と断定し逆探知カウンター（当たれば大戦果、本物誤認で信頼激減）">🎯偽無線断定</button>
+            ${d.onVerify ? `<button class="btn btn-xs" data-dec="${d.id}" data-act="verify">裏取り調査</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderHqPanel() {
+    const del = sim.state.delegation;
+    const keys = ['ops', 'intel', 'ew', 'fire', 'liaison'].filter(k => del[k] && del[k].officer);
+    const titleEl = document.getElementById('uiHqPanelTitle');
+    if (titleEl) titleEl.textContent = `本部スタッフ（${keys.length}名）＆委任権限`;
+    els.hqList.innerHTML = keys.map((k) => {
+      const item = del[k];
+      const off = item.officer;
+      const m = window.CIC.Campaign && window.CIC.Campaign.getMoraleInfo ? window.CIC.Campaign.getMoraleInfo(off) : { icon: '🙂', label: '良好', desc: '標準' };
+      const promoBadge = off.promoted ? '<span style="color:#facc15;font-size:10px;margin-left:3px;" title="★昇進済（参謀長格：偽無線見抜き+15%・決裁猶予+12秒）">★</span>' : '';
+      return `
+        <div class="hq-row">
+          <div class="hq-name" data-off="${off.id}" style="display:flex;align-items:center;gap:5px;">
+            ${getPortrait(off, 24)}
+            <div><strong>${item.label}</strong>: ${off.name}${promoBadge} <span title="士気・信頼：${m.label}（${m.desc}）">${m.icon}</span>${renderTagBadges(off)}</div>
+          </div>
+          <div class="del-btns">
+            <button class="del-btn ${item.mode === 'delegate' ? 'active' : ''}" data-dom="${k}" data-mode="delegate" ${item.locked ? 'disabled' : ''}>一任</button>
+            <button class="del-btn ${item.mode === 'report' ? 'active' : ''}" data-dom="${k}" data-mode="report" ${item.locked ? 'disabled' : ''}>報告</button>
+            <button class="del-btn manual ${item.mode === 'manual' ? 'active' : ''}" data-dom="${k}" data-mode="manual" ${item.locked ? 'disabled' : ''}>${item.locked ? '統制🔒' : '統制'}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderLogs(force) {
+    const s = sim.state;
+    const topId = s.logs.length ? s.logs[0].id : 0;
+    const key = `${logTab}_${s.selectedUnitId}_${topId}_${s.logs.length}`;
+    if (!force && key === lastRenderedLogKey) return;
+    lastRenderedLogKey = key;
+
+    const filtered = s.logs.filter((l) => {
+      if (logTab === 'summary') return l.channel === 'summary' || l.channel === 'system';
+      if (logTab === 'unit') return l.unitId === s.selectedUnitId;
+      return true;
+    }).slice(0, 65);
+
+    els.logList.innerHTML = filtered.map((l) => {
+      const off = findOfficerById(l.officerId);
+      const badges = renderTagBadges(off);
+      const logMood = (off && window.CIC.Portraits && window.CIC.Portraits.inferMood) ? window.CIC.Portraits.inferMood(l.text, l.severity, off) : 'normal';
+      const face = off ? `<div class="log-sender" data-off="${off.id}">${getPortrait(off, 28, logMood)}</div>` : '';
+      return `
+        <div class="log-item ${l.severity}">
+          <div class="log-row-flex">
+            ${face}
+            <div style="flex:1;min-width:0;">
+              <div class="log-meta">
+                <span>
+                  <span class="log-sender" data-off="${l.officerId || ''}">${l.sender}</span>${badges}
+                </span>
+                <span>${sim.formatTime(l.time)}</span>
+              </div>
+              <div>${l.text}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  let lastRenderedDockKey = '';
+  function renderUnitDock(force) {
+    const s = sim.state;
+    const dockKey = `${s.selectedUnitId}|` + s.units.map(u => `${u.id}:${u.alive ? 1 : 0}:${u.pHpPct}:${u.pAmmoPct}:${u.pStatus}:${u.stance}:${u.officer.trust}:${(u.officer.notes.tags || []).join(',')}`).join(';');
+    if (!force && dockKey === lastRenderedDockKey) return;
+    lastRenderedDockKey = dockKey;
+    els.unitDock.innerHTML = s.units.map((u) => {
+      const sel = s.selectedUnitId === u.id ? 'selected' : '';
+      const dead = !u.alive ? 'dead' : '';
+      const badges = renderTagBadges(u.officer);
+      const stanceTxt = u.stance === 'advance' ? '攻勢' : (u.stance === 'retreat' ? '後退' : '防御');
+      const stMap = {
+        advantage: { cls: 'st-adv', label: '優勢' },
+        even: { cls: 'st-even', label: '拮抗' },
+        disadvantage: { cls: 'st-dis', label: '劣勢' },
+        calm: { cls: 'st-calm', label: '静穏' }
+      };
+      const stInfo = stMap[u.pStatus] || stMap.calm;
+      const morale = window.CIC.Campaign && window.CIC.Campaign.getMoraleInfo ? window.CIC.Campaign.getMoraleInfo(u.officer) : { icon: '🙂', label: '良好', desc: '標準' };
+      const tierTag = u.tier >= 2 ? `<span style="color:#facc15;font-size:9px;margin-left:2px;" title="${u.tier >= 3 ? 'Tier 3：弾薬-25%・IFF誤射半減' : 'Tier 2：悪路軽減・弾薬-15%'}">T${u.tier}</span>` : '';
+      const promoTag = u.officer.promoted ? '<span style="color:#facc15;font-size:10px;margin-left:2px;" title="★昇進エース：HP/火力+15%・好機+15%・隊列乱れ半減">★</span>' : '';
+      let statusBadge = u.alive
+        ? `<span class="status-pill ${stInfo.cls}" title="部隊からの自己申告戦況（※指揮官の性格バイアス込みの不確定情報）">${stInfo.label}</span>`
+        : '';
+      if (u.alive && u.classId === 'artillery') {
+        const isFiring = s.time < (u.artyFiringUntil || 0);
+        const ridgeTag = u.artyOnRidge ? `<span class="status-pill st-adv" title="高地陣地ボーナス：射程+15%・火力+15%">🏔️高地</span>` : '';
+        statusBadge = ridgeTag + (isFiring
+          ? `<span class="status-pill st-even" title="射程内の敵へ自動長距離援護砲撃中">🔥砲撃中</span>`
+          : `<span class="status-pill st-calm" title="射程内に敵なし（高地へ前進すると全前線をカバー可能）">射程外</span>`);
+      }
+      return `
+        <div class="unit-card ${sel} ${dead}" data-unit="${u.id}">
+          <div class="unit-top-flex">
+            <div data-off="${u.officer.id}" title="クリックで閻魔帳を開く">${getPortrait(u.officer, 34)}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="unit-head">
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.icon || ''} ${u.name}${tierTag}</span>
+                <span style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                  ${statusBadge}
+                  <span style="color:#94a3b8;font-size:10px;">${u.alive ? stanceTxt : '途絶'}</span>
+                </span>
+              </div>
+              <div style="font-size:9.5px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${u.roleSummary || ''}">${u.roleSummary || ''}</div>
+              <div class="unit-officer" data-off="${u.officer.id}" title="クリックで閻魔帳を開く／士気:${morale.label}(${morale.desc})">
+                ${u.officer.rank} ${u.officer.name}${promoTag} <span>${morale.icon}</span>${badges}
+              </div>
+            </div>
+          </div>
+          <div class="unit-bars">
+            <span>報告HP:<strong>${u.pHpPct}%</strong></span>
+            <span>弾:<strong>${u.pAmmoPct}%</strong></span>
+          </div>
+          <div class="unit-actions">
+            <button class="btn btn-xs" data-uact="sitrep" data-uid="${u.id}" title="現状報告を要求（キュー消費：短／指揮官の主観バイアス込みで報告）" ${!u.alive ? 'disabled' : ''}>SITREP</button>
+            <button class="btn btn-xs" data-uact="reconfirm" data-uid="${u.id}" title="状況再確認・裏取り（キュー消費：中／虚偽・パニックを正し真の戦力を取得）" ${!u.alive ? 'disabled' : ''}>再確認</button>
+            <button class="btn btn-xs" data-uact="pastlog" data-uid="${u.id}" title="情報分析官へ過去ログ照合を依頼（キュー消費：中／報告HPと移動速度の矛盾を検出）">過去照合</button>
+            <button class="btn btn-xs" data-off="${u.officer.id}" title="この指揮官の閻魔帳（メモ・付箋・経歴）を開く">📓</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAllUI() {
+    renderTopMetrics();
+    renderDecisions(true);
+    renderHqPanel();
+    renderLogs(true);
+    renderUnitDock(true);
+  }
+
+  // 閻魔帳モーダル制御（作戦中に開いた場合は自動一時停止＆閉じたら元の状態へ復帰）
+  let enmaOpenedWasPaused = null;
+  function closeEnmaModal() {
+    els.enmaOverlay.classList.add('hidden');
+    if (sim && !sim.state.finished && enmaOpenedWasPaused !== null) {
+      sim.state.paused = enmaOpenedWasPaused;
+      enmaOpenedWasPaused = null;
+      renderTopMetrics();
+    }
+  }
+  function openEnmaModal(officerId) {
+    const off = findOfficerById(officerId);
+    if (!off) return;
+    if (sim && !sim.state.finished && els.intermissionOverlay.classList.contains('hidden') && els.titleOverlay.classList.contains('hidden') && enmaOpenedWasPaused === null) {
+      enmaOpenedWasPaused = sim.state.paused;
+      sim.state.paused = true;
+      renderTopMetrics();
+    }
+    currentEnmaOfficer = off;
+    tempRating = off.notes.rating || 0;
+
+    els.enmaTitle.textContent = `📓 閻魔帳 — ${off.rank} ${off.name}`;
+    els.enmaPortrait.innerHTML = getPortrait(off, 58);
+    els.enmaHeaderInfo.innerHTML = `現職：<strong>${off.slotLabel || '予備役'}</strong> ／ 年齢：${off.age}歳<br>出身：${off.bio.academy}`;
+    els.enmaBossComment.textContent = off.bio.bossComment;
+
+    els.enmaCareerBody.innerHTML = off.bio.history.map(h => `
+      <tr>
+        <td>${h.year}</td>
+        <td>${h.post}</td>
+        <td><strong>${h.grade}</strong></td>
+        <td>${h.awards}回</td>
+        <td style="color:${h.penalties > 0 ? '#f87171' : '#cbd5e1'};">${h.penalties}回</td>
+      </tr>
+    `).join('');
+
+    els.enmaTagPicker.innerHTML = window.CIC.Personnel.NOTE_TAGS.map((t) => {
+      const selected = off.notes.tags.includes(t.id);
+      return `<span class="tag-chip ${selected ? 'selected' : ''}" data-tag="${t.id}" style="${selected ? `background:${t.color};` : ''}">${t.label}</span>`;
+    }).join('');
+
+    updateStarDisplay();
+    els.enmaMemo.value = off.notes.memo || '';
+    els.enmaOverlay.classList.remove('hidden');
+  }
+
+  function updateStarDisplay() {
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+      html += `<span data-star="${i}">${i <= tempRating ? '★' : '☆'}</span>`;
+    }
+    els.enmaStars.innerHTML = html;
+  }
+
+  // 答え合わせAAR表示
+  function showAarOverlay() {
+    const ev = sim.computeAarEvaluation();
+    const stage = sim.state.stage;
+    const resLabel = sim.state.result === 'victory' ? '作戦成功（防衛達成）' : (sim.state.result === 'retreat' ? '損切り撤退' : '作戦失敗（CIC陥落）');
+
+    // 次ステージがあれば「インターミッションへ進む」、OP-06（最終作戦）終了時は「通算エンディングへ」を表示
+    const hasNext = campaign.stageIndex < window.CIC.Campaign.STAGES.length - 1;
+    els.btnToIntermission.style.display = hasNext ? 'inline-block' : 'none';
+    els.btnToEnding.style.display = hasNext ? 'none' : 'inline-block';
+
+    els.aarBanner.innerHTML = `
+      <div>
+        <div style="font-size:12px;color:#93c5fd;">${stage.name} — ${resLabel} ／ 総合スコア: <strong>${ev.totalScore}</strong>（ランク <strong>${ev.rank}</strong>）</div>
+        <div style="font-size:20px;font-weight:800;color:#facc15;margin:3px 0;">称号：『${ev.title}』</div>
+        <div style="font-size:12px;color:#e2e8f0;">${ev.comment}</div>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#cbd5e1;min-width:230px;">
+        <div>申告撃破: <strong>${sim.state.reportedKills}</strong>隊 → 真の撃破: <strong style="color:#4ade80;">${sim.state.enemyKills}</strong>隊</div>
+        <div>残存中隊: <strong>${ev.aliveUnits}/${sim.state.units.length}</strong> ／ 偽無線ブロック: <strong>${sim.state.fakeRadiosBlocked}</strong> ／ 誤射: <strong style="color:#f87171;">${sim.state.friendlyFireCount}</strong></div>
+        <div style="margin-top:4px;color:#38bdf8;">大本営発表 戦況優勢度: <strong>${ev.propagandaPct}%</strong>（？）</div>
+      </div>
+    `;
+
+    const snaps = sim.state.snapshots;
+    els.aarSlider.max = Math.max(0, snaps.length - 1);
+    els.aarSlider.value = Math.max(0, snaps.length - 1);
+    drawAarFrame(parseInt(els.aarSlider.value, 10));
+
+    if (sim.state.aarEvents.length === 0) {
+      els.aarEventList.innerHTML = '<div style="color:#94a3b8;font-size:12px;padding:8px;">特筆すべき異常・誤報イベントはありませんでした（実戦演習フェーズ完了）。</div>';
+    } else {
+      els.aarEventList.innerHTML = sim.state.aarEvents.map((ae) => `
+        <div class="aar-event-card ${ae.type}" data-aartime="${ae.time}">
+          <div style="font-weight:bold;color:#fff;">[${sim.formatTime(ae.time)}] ${ae.title}</div>
+          <div style="color:#94a3b8;margin-top:2px;">CICの認識：${ae.cicView}</div>
+          <div style="color:#fda4af;margin-top:2px;">裏の真実：${ae.truthView}</div>
+        </div>
+      `).join('');
+    }
+
+    els.aarOverlay.classList.remove('hidden');
+    if (window.CIC.Audio) {
+      window.CIC.Audio.setBgmMode('BRIEFING');
+      if (sim.state.result === 'victory') window.CIC.Audio.victoryFanfare();
+      else window.CIC.Audio.defeatJingle();
+    }
+  }
+
+  function drawAarFrame(idx) {
+    const snaps = sim.state.snapshots;
+    if (!snaps.length) return;
+    const clamped = Math.max(0, Math.min(snaps.length - 1, idx));
+    const snap = snaps[clamped];
+    els.aarReplayTime.textContent = sim.formatTime(snap.time);
+    window.CIC.Render.drawTacticalMap(els.aarCanvas, sim, { mode: aarViewMode, snapshot: snap });
+  }
+
+  // ==================== 作戦後・人事査定モーダル ====================
+  function openAppraisalModal() {
+    appraisalCandidates = window.CIC.Campaign.buildAppraisalCandidates(campaign, sim);
+    appraisalGrades = {};
+    appraisalCandidates.forEach(c => { appraisalGrades[c.officer.id] = 'B'; });
+    // デフォルトアドバイザーは情報分析官（hqOfficers[1]）
+    const defAdv = campaign.roster.hqOfficers[1] || campaign.roster.hqOfficers[0] || appraisalCandidates[0].officer;
+    appraisalAdvisorId = defAdv ? defAdv.id : null;
+    els.aarOverlay.classList.add('hidden');
+    els.appraisalOverlay.classList.remove('hidden');
+    renderAppraisalModal();
+  }
+
+  function renderAppraisalModal() {
+    const allOfficers = appraisalCandidates.map(c => c.officer);
+    const advisor = allOfficers.find(o => o.id === appraisalAdvisorId) || allOfficers[0];
+    currentAdvice = window.CIC.Campaign.generateAppraisalAdvice(advisor, appraisalCandidates, sim);
+
+    // アドバイザー選択バー
+    if (els.appraisalAdvisorBar) {
+      const advOpts = allOfficers.map(o => `<option value="${o.id}" ${advisor && o.id === advisor.id ? 'selected' : ''}>${o.slotLabel} — ${o.rank} ${o.name}</option>`).join('');
+      els.appraisalAdvisorBar.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${advisor ? getPortrait(advisor, 34) : ''}
+            <span style="color:#93c5fd;font-weight:bold;">🗣️ 査定アドバイザー選択：</span>
+            <select id="selectAppraisalAdvisor" style="background:#08121f;color:#fff;border:1px solid #38bdf8;border-radius:4px;padding:4px 8px;font-size:12px;">
+              ${advOpts}
+            </select>
+          </div>
+          <button class="btn warn btn-xs" id="btnApplyAdvisorRec">💡 このアドバイザーの推奨案を一括反映</button>
+        </div>
+        <div style="margin-top:6px;color:#fde68a;font-size:11.5px;">${advisor ? `<strong>${advisor.name}：</strong>` : ''}${currentAdvice.summary}</div>
+      `;
+    }
+
+    // 相対評価（S=+2, A=+1, B=0, C=-1, D=-2）の収支バランス集計
+    const gradePts = { S: 2, A: 1, B: 0, C: -1, D: -2 };
+    let plusPts = 0;
+    let minusPts = 0;
+    appraisalCandidates.forEach(c => {
+      const pt = gradePts[appraisalGrades[c.officer.id] || 'B'] || 0;
+      if (pt > 0) plusPts += pt;
+      if (pt < 0) minusPts += Math.abs(pt);
+    });
+    const netBalance = plusPts - minusPts;
+    const isPerfectBal = netBalance === 0 && plusPts >= 1;
+    const isOkBal = Math.abs(netBalance) === 1 && plusPts >= 1;
+    const isTooSweet = netBalance >= 2;
+    const isTooStrict = netBalance <= -3;
+    const hqFav = campaign.hqFavor !== undefined ? campaign.hqFavor : 75;
+
+    let balMsg = '<span style="color:#94a3b8;">（収支±0で完璧ボーナス／±1で問題なし）</span>';
+    if (isPerfectBal) balMsg = '<span style="color:#4ade80;font-weight:bold;">🎖️ 収支±0！ 完璧な相対評価バランス（上層部評価+8＆管理手当+70Cr）</span>';
+    else if (isOkBal) balMsg = '<span style="color:#38bdf8;font-weight:bold;">👌 概ね適正範囲（問題なし・上層部評価+2）</span>';
+    else if (isTooSweet) balMsg = '<span style="color:#f87171;font-weight:bold;">⚠️ 甘すぎ（+評価過多）！ 誰かを上げるなら誰かを下げないと上層部から減点！</span>';
+    else if (isTooStrict) balMsg = '<span style="color:#fb923c;font-weight:bold;">⚠️ 厳しすぎ（-評価過多）！ 組織全体が萎縮します</span>';
+
+    els.appraisalSummaryBar.innerHTML = `
+      <div>
+        相対評価収支：
+        <strong style="color:#4ade80;">+${plusPts}</strong> ／ <strong style="color:#f87171;">-${minusPts}</strong>
+        （S:+2 / A:+1 / C:-1 / D:-2） ${balMsg}
+      </div>
+      <div>
+        🏛️ 上層部評価：<strong style="color:#a78bfa;">${hqFav}%</strong>
+        <span style="color:#94a3b8;font-size:11px;margin-left:4px;">（今作戦の支給予算に直結）</span>
+      </div>
+    `;
+
+    const grades = ['S', 'A', 'B', 'C', 'D'];
+    els.appraisalList.innerHTML = appraisalCandidates.map((c) => {
+      const o = c.officer;
+      const curG = appraisalGrades[o.id] || 'B';
+      const favBadge = c.isHqFavorite ? `<span class="hq-fav-badge" title="${c.favReason}">${c.favReason}</span>` : '';
+      const adv = currentAdvice.byId[o.id];
+      const advHtml = adv
+        ? `<div class="appraisal-advice-note">💬 ${advisor.name}推奨 <strong>[${adv.recGrade}]</strong>：${adv.comment}</div>`
+        : '';
+      return `
+        <div class="appraisal-row ${c.isHqFavorite ? 'is-hq-fav' : ''}" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <div data-off="${o.id}" style="cursor:pointer;flex-shrink:0;">${getPortrait(o, 36)}</div>
+              <div style="min-width:0;">
+                <div style="font-weight:bold;color:#fff;font-size:12px;">${o.slotLabel} — ${o.rank} ${o.name}${renderTagBadges(o)}${favBadge}</div>
+                <div style="font-size:10.5px;color:#93c5fd;margin-top:1px;">今作戦実績：${c.summaryText}</div>
+              </div>
+            </div>
+            <div class="grade-group">
+              ${grades.map(g => `<button class="grade-btn ${curG === g ? `active g-${g}` : ''}" data-appoff="${o.id}" data-grade="${g}">${g}</button>`).join('')}
+            </div>
+          </div>
+          ${advHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==================== インターミッション画面 ====================
+  function openIntermission() {
+    const ev = sim.computeAarEvaluation();
+    // 1) まず人事査定を適用して上層部評価(hqFavor%)を更新！
+    if (appraisalCandidates.length > 0) {
+      window.CIC.Campaign.applyAppraisalResults(campaign, sim, appraisalGrades, appraisalCandidates);
+      appraisalCandidates = [];
+    }
+    // 2) 更新後の上層部評価%を掛け算して今作戦の支給予算を精算！
+    window.CIC.Campaign.prepareIntermission(campaign, sim, ev);
+    if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+    imTab = 'budget';
+    swapSelectedId = null;
+    els.aarOverlay.classList.add('hidden');
+    els.appraisalOverlay.classList.add('hidden');
+    els.intermissionOverlay.classList.remove('hidden');
+    renderIntermission();
+  }
+
+  function renderIntermission() {
+    els.imBudget.textContent = `${campaign.budget}`;
+    if (els.imHqFavor) els.imHqFavor.textContent = `${campaign.hqFavor !== undefined ? campaign.hqFavor : 75}%`;
+    els.imPropPct.textContent = `${campaign.propagandaAdvantage}%`;
+    els.imPropFill.style.width = `${campaign.propagandaAdvantage}%`;
+
+    // 次作戦ボタンの動的ラベル＆政治・査定フィードバックバナー
+    const nextStage = window.CIC.Campaign.STAGES[Math.min(campaign.stageIndex + 1, window.CIC.Campaign.STAGES.length - 1)];
+    if (nextStage) {
+      els.btnNextStage.textContent = `${nextStage.code}：${nextStage.name.replace(/^.*?：/, '')} へ出撃 →`;
+    }
+    const banners = [];
+    if (campaign.lastBudgetCalcNote) banners.push(campaign.lastBudgetCalcNote);
+    if (campaign.lastAppraisalBanner) banners.push(campaign.lastAppraisalBanner);
+    if (campaign.lastPoliticalBanner) banners.push(campaign.lastPoliticalBanner);
+    if (banners.length > 0) {
+      els.imPoliticalBanner.style.display = 'block';
+      els.imPoliticalBanner.style.whiteSpace = 'pre-line';
+      els.imPoliticalBanner.textContent = banners.join('\n\n');
+    } else {
+      els.imPoliticalBanner.style.display = 'none';
+    }
+
+    document.querySelectorAll('[data-imtab]').forEach(b => {
+      b.classList.toggle('active', b.dataset.imtab === imTab);
+    });
+
+    if (imTab === 'budget') {
+      const petHtml = campaign.petitions.map(p => {
+        const disabled = p.status !== 'pending';
+        const statusTxt = p.status === 'approved' ? '<span style="color:#4ade80;">✔ 承認済み</span>'
+          : (p.status === 'rejected' ? '<span style="color:#f87171;">✖ 却下（不満蓄積）</span>' : '');
+        return `
+          <div class="im-card">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:5px;">
+              ${getPortrait(p.officer, 40)}
+              <div>
+                <div style="font-weight:bold;color:#fff;">${p.title} ${statusTxt}</div>
+                <div style="font-size:10.5px;color:#93c5fd;">申請：${p.officer.slotLabel} ${p.officer.name} ／ 費用：<strong>${p.cost} Cr</strong></div>
+              </div>
+            </div>
+            <div style="color:#fde68a;font-size:11px;margin-bottom:5px;">${p.quote}</div>
+            <div style="color:#cbd5e1;font-size:11px;margin-bottom:6px;">効果：${p.effectLabel}</div>
+            ${!disabled ? `
+              <div style="display:flex;gap:6px;">
+                <button class="btn primary btn-xs" data-pet="${p.id}" data-act="approve" ${campaign.budget < p.cost ? 'disabled' : ''}>予算を承認 (${p.cost} Cr)</button>
+                <button class="btn danger btn-xs" data-pet="${p.id}" data-act="reject">却下する</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const u = campaign.upgrades;
+      const logLv = u.logistics || 0;
+      const logRates = [0.15, 0.35, 0.55, 0.80];
+      const investItems = [
+        { key: 'firepower', name: '前線火器・徹甲弾強化', cost: 220, desc: `全前線中隊の攻撃力 +12%（現在 Lv.${u.firepower} ＝ 火力+${u.firepower * 12}%）` },
+        { key: 'sensors', name: 'センサー・電子戦フィルター強化', cost: 200, desc: `偽無線見抜き+10%・逆探知ダメ+20（現在 Lv.${u.sensors} ＝ 見抜き+${u.sensors * 10}%）` },
+        { key: 'logistics', name: '🚚 兵站・補給線インフラ強化', cost: 180, isMax: logLv >= 3, desc: `前線補給線の弾薬回復を強化（現在 Lv.${logLv}/3 ＝ +${logRates[Math.min(3, logLv)]}/秒）` },
+        { key: 'cicSpeed', name: 'CIC通信端末・処理系アップグレード', cost: 200, desc: `司令官の命令キュー処理時間 -18%（現在 Lv.${u.cicSpeed} ＝ -${Math.min(55, u.cicSpeed * 18)}%）` },
+        { key: 'artilleryMax', name: '支援砲弾・予備戦力の増強', cost: 180, desc: `開始時砲弾+2＆予備隊+1（現在 砲弾${u.artilleryMax} / 予備${u.reserveMax}）` }
+      ];
+
+      els.imTabContent.innerHTML = `
+        <div class="im-grid-2">
+          <div>
+            <h3 style="margin-top:0;">現場・本部からの陳情（要望）</h3>
+            ${petHtml}
+          </div>
+          <div>
+            <h3 style="margin-top:0;">司令官の自由設備投資（先読み投資）</h3>
+            ${investItems.map(it => `
+              <div class="im-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <div style="font-weight:bold;color:#fff;">${it.name}</div>
+                  <div style="color:#94a3b8;font-size:10.5px;">${it.desc}</div>
+                </div>
+                <button class="btn primary btn-xs" data-invest="${it.key}" data-cost="${it.cost}" ${(it.isMax || campaign.budget < it.cost) ? 'disabled' : ''}>${it.isMax ? 'MAX' : `投資 (${it.cost} Cr)`}</button>
+              </div>
+            `).join('')}
+            <div style="margin-top:8px;padding:8px 10px;background:#0b1929;border:1px solid #1e3a57;border-radius:6px;font-size:11px;color:#93c5fd;">
+              💡 部隊の士気・福利厚生ケアは <strong>「📊 組織サーベイ・福利厚生」</strong> タブで匿名アンケート結果を見ながら実施できます！
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (imTab === 'survey') {
+      const survey = window.CIC.Campaign.computeEngagementSurvey(campaign);
+      const welfareItems = [
+        { key: 'meal', name: '🍛 部隊の食事改善（全体底上げ）', cost: 120, desc: '全メンバーの士気・信頼 +8（バランス良く全体ケア）' },
+        { key: 'roof', name: '🔧 兵舎修繕＆危険手当（前線向け）', cost: 100, desc: '前線部隊（現場）全員の士気・信頼 +13' },
+        { key: 'coffee', name: '☕ CIC執務室＆コーヒー刷新（本部向け）', cost: 100, desc: '本部スタッフ（後方）全員の士気・信頼 +13' },
+        { key: 'junior', name: '🎓 若手将校キャリア支援＆ボーナス（尉官・若手）', cost: 110, desc: '尉官（中尉・大尉）または35歳以下の士気・信頼 +14' },
+        { key: 'senior', name: '🍷 幹部慰労会＆功労表彰（佐官・ベテラン）', cost: 110, desc: '佐官（少佐〜大佐）または38歳以上の士気・信頼 +14' },
+        { key: 'women', name: '🏥 女性将校向け衛生・休憩設備改善（女性向け）', cost: 90, desc: '女性将校全員の士気・信頼 +16' }
+      ];
+
+      els.imTabContent.innerHTML = `
+        <div class="im-grid-2">
+          <div>
+            <h3 style="margin-top:0;">📊 旅団 組織エンゲージメントサーベイ（匿名集計）</h3>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">※個人の数値は非公開。属性ごとの平均満足度・信頼度から組織の歪みを読み取り、右の施策へ予算配分してください。</div>
+            ${survey.groups.map(g => `
+              <div class="survey-group-box">
+                <div class="survey-group-title">${g.title}</div>
+                ${g.rows.map(r => `
+                  <div class="survey-row">
+                    <span style="color:#e2e8f0;">${r.label} <small style="color:#94a3b8;">(${r.count}名)</small></span>
+                    <div class="survey-bar-bg"><div class="survey-bar-fill" style="width:${r.avg}%;background:${r.color};"></div></div>
+                    <span style="color:${r.color};font-weight:bold;text-align:right;">${r.avg}% ${r.status}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+          <div>
+            <h3 style="margin-top:0;">💬 匿名フリーコメント（現場の生の声）</h3>
+            ${survey.voices.map(v => `
+              <div class="survey-voice-card ${v.tone}">${v.text}</div>
+            `).join('')}
+
+            <h3>💊 セグメント別 福利厚生・組織ケア（予算投下）</h3>
+            ${welfareItems.map(w => `
+              <div class="im-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <div style="font-weight:bold;color:#fff;">${w.name}</div>
+                  <div style="color:#94a3b8;font-size:10.5px;">${w.desc}</div>
+                </div>
+                <button class="btn primary btn-xs" data-welfare="${w.key}" data-cost="${w.cost}" ${(campaign.budget < w.cost || campaign.welfareUsed[w.key]) ? 'disabled' : ''}>
+                  ${campaign.welfareUsed[w.key] ? '実施済' : `実施 (${w.cost} Cr)`}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } else if (imTab === 'units') {
+      const cat = window.CIC.Campaign.UNIT_CATALOG;
+      const tiers = campaign.unitTiers || {};
+      const expandCost = 260;
+      const canExpand = (campaign.maxFieldSlots || 6) < 8 && campaign.roster.pool.length > 0;
+
+      const squadRows = campaign.roster.fieldOfficers.map((o, idx) => {
+        const spec = window.CIC.Campaign.getUnitSpecForOfficer(campaign, o, idx);
+        const options = Object.values(cat).map(def =>
+          `<option value="${def.id}" ${def.id === spec.classId ? 'selected' : ''}>${def.icon} ${def.label} (Tier.${tiers[def.id] || 1})</option>`
+        ).join('');
+        return `
+          <div class="im-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              ${getPortrait(o, 34)}
+              <div>
+                <div style="font-weight:bold;color:#fff;">${o.slotLabel}（${o.rank} ${o.name}）</div>
+                <div style="font-size:10px;color:#93c5fd;">現在：${spec.icon} ${spec.label} ／ ${spec.roleSummary}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <select class="unit-class-select" data-swapunit="${o.id}" style="background:#08121f;color:#fff;border:1px solid #334155;padding:3px 5px;border-radius:4px;font-size:11px;">
+                ${options}
+              </select>
+              <button class="btn primary btn-xs" data-applyclass="${o.id}" ${campaign.budget < 50 ? 'disabled' : ''}>換装(50Cr)</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const devRows = Object.values(cat).map(def => {
+        const curT = tiers[def.id] || 1;
+        const isMax = curT >= 3;
+        const nextCost = isMax ? 0 : def.devCosts[curT];
+        const artyExtra = def.id === 'artillery' ? (curT === 1 ? '・射程360→410(HQから前線到達)' : (curT === 2 ? '・射程410→460(広域制圧)' : '・超長射程460')) : '';
+        const tierPerk = curT === 1
+          ? `次(Tier2)：HP/火力+22%・悪路減速軽減・弾薬消費-15%${artyExtra}`
+          : (curT === 2 ? `次(Tier3)：HP/火力+44%・弾薬消費-25%・IFF誤射被害半減${artyExtra}` : `全特性解放済（悪路軽減・弾薬-25%・IFF誤射被害半減${artyExtra}）`);
+        return `
+          <div class="im-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-weight:bold;color:#fff;">${def.icon} ${def.label} <span style="color:#facc15;font-size:10.5px;">Tier ${curT}/3</span></div>
+              <div style="font-size:10.5px;color:#93c5fd;">現在：${def.tiers[curT - 1]} ${isMax ? '（開発完了）' : `→ 次：${def.tiers[curT]}`}</div>
+              <div style="font-size:10px;color:#86efac;">${tierPerk}</div>
+            </div>
+            <button class="btn primary btn-xs" data-devclass="${def.id}" ${(isMax || campaign.budget < nextCost) ? 'disabled' : ''}>
+              ${isMax ? 'MAX' : `開発 (${nextCost} Cr)`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      els.imTabContent.innerHTML = `
+        <div class="im-grid-2">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <h3 style="margin:0;border:none;">中隊編成・兵科換装（現在 ${campaign.roster.fieldOfficers.length}/8 中隊）</h3>
+              <button class="btn warn btn-xs" id="btnExpandSlot" ${(!canExpand || campaign.budget < expandCost) ? 'disabled' : ''}>
+                ${canExpand ? `➕ 中隊枠を増設 (${expandCost} Cr)` : '最大8中隊に到達'}
+              </button>
+            </div>
+            ${squadRows}
+          </div>
+          <div>
+            <h3 style="margin-top:0;">8兵科 兵器開発ツリー（Tier 1 → 2 → 3）</h3>
+            ${devRows}
+          </div>
+        </div>
+      `;
+    } else if (imTab === 'roster') {
+      const renderMemberCard = (o) => {
+        const m = window.CIC.Campaign && window.CIC.Campaign.getMoraleInfo ? window.CIC.Campaign.getMoraleInfo(o) : { icon: '🙂', label: '良好', color: '#38bdf8', desc: '標準' };
+        const promoPerk = o.roleType === 'hq' ? '★参謀長格(偽無線+15%/猶予+12s)' : '★前線エース(HP・火力・好機+15%)';
+        return `
+        <div class="im-card ${swapSelectedId === o.id ? 'selected-swap' : ''}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div data-off="${o.id}" style="cursor:pointer;">${getPortrait(o, 40)}</div>
+            <div>
+              <div style="font-weight:bold;color:#fff;">${o.slotLabel} — ${o.rank} ${o.name}${renderTagBadges(o)}</div>
+              <div style="font-size:10.5px;color:${m.color};" title="${m.desc}">士気: ${m.icon} ${m.label}（${m.desc}）</div>
+              <div style="font-size:10px;color:#94a3b8;">${o.bio.academy} ${o.promoted ? `<span style="color:#facc15;font-weight:bold;">${promoPerk}</span>` : ''}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-xs" data-swap="${o.id}">${swapSelectedId === o.id ? '選択中' : '配置転換'}</button>
+            <button class="btn warn btn-xs" data-promote="${o.id}" ${campaign.promotionSlots <= 0 ? 'disabled' : ''}>昇進</button>
+            <button class="btn btn-xs" data-off="${o.id}">📓</button>
+          </div>
+        </div>
+      `;
+      };
+
+      els.imTabContent.innerHTML = `
+        <div style="background:#0c1c2e;border:1px solid #1e3a57;border-radius:6px;padding:7px 10px;font-size:11.5px;color:#bae6fd;margin-bottom:8px;line-height:1.55;">
+          <strong>🎖️ 残り昇進枠：${campaign.promotionSlots}名</strong>（選ばれない野心家は嫉妬して士気低下）<br>
+          <span style="color:#fde047;">★現場昇進特権</span>：HP・火力・好機成功率+15%、即断の隊列乱れ半減、熟考待機-2秒 ／
+          <span style="color:#fde047;">★本部昇進特権</span>：偽無線見抜き+15%、決裁猶予+12秒（熟考型の弱点克服！）
+        </div>
+        <div class="im-grid-2">
+          <div>
+            <h3 style="margin-top:0;">現場指揮官（${campaign.roster.fieldOfficers.length}名）</h3>
+            ${campaign.roster.fieldOfficers.map(renderMemberCard).join('')}
+          </div>
+          <div>
+            <h3 style="margin-top:0;">本部スタッフ（${campaign.roster.hqOfficers.length}名）</h3>
+            ${campaign.roster.hqOfficers.map(renderMemberCard).join('')}
+          </div>
+        </div>
+      `;
+    } else if (imTab === 'recruit') {
+      const activeList = campaign.roster.fieldOfficers.concat(campaign.roster.hqOfficers);
+      const replaceOptions = activeList.map(o => `<option value="${o.id}">${o.slotLabel}：${o.rank} ${o.name}</option>`).join('');
+      const candidates = campaign.roster.pool.slice(0, 6);
+
+      els.imTabContent.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;gap:8px;flex-wrap:wrap;">
+          <span style="color:#bae6fd;">大量人材プール（全${campaign.roster.pool.length}名中 6名をピックアップ）— 履歴書と過去査定から逸材を見抜こう！</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="btn warn btn-xs" id="btnShufflePool" title="予備人材プールから別の候補6名を表示します">🔀 候補シャッフル</button>
+            <span>
+              交代対象：
+              <select id="recruitTargetSelect" style="background:#0f1e30;color:#fff;border:1px solid #334155;padding:3px 6px;border-radius:4px;">
+                ${replaceOptions}
+              </select>
+            </span>
+          </div>
+        </div>
+        <div class="im-grid-2">
+          ${candidates.map(c => `
+            <div class="im-card">
+              <div style="display:flex;gap:8px;align-items:center;margin-bottom:5px;">
+                ${getPortrait(c, 42)}
+                <div style="flex:1;">
+                  <div style="font-weight:bold;color:#fff;">${c.rank} ${c.name}（${c.age}歳）</div>
+                  <div style="font-size:10.5px;color:#93c5fd;">${c.bio.academy}</div>
+                </div>
+                <button class="btn primary btn-xs" data-recruit="${c.id}">採用・交代</button>
+              </div>
+              <div style="font-size:10.5px;color:#fde68a;margin-bottom:5px;">${c.bio.bossComment}</div>
+              <table class="career-table" style="font-size:10px;">
+                <tr><th>年度</th><th>所属</th><th>査定</th><th>表彰</th><th>懲戒</th></tr>
+                ${c.bio.history.map(h => `<tr><td>${h.year}</td><td>${h.post}</td><td><strong>${h.grade}</strong></td><td>${h.awards}</td><td style="color:${h.penalties > 0 ? '#f87171' : '#cbd5e1'};">${h.penalties}</td></tr>`).join('')}
+              </table>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  // 信長の野望／三国志風：6角形SVGレーダーチャート生成
+  function buildCommanderRadarSvg(stats) {
+    const cx = 104, cy = 92, r = 64;
+    const axes = [
+      { key: 'leadership', label: '統率', angle: -90 },
+      { key: 'intelligence', label: '知略', angle: -30 },
+      { key: 'hr', label: '人事', angle: 30 },
+      { key: 'politics', label: '政治', angle: 90 },
+      { key: 'charisma', label: '人望', angle: 150 },
+      { key: 'benevolence', label: '仁徳', angle: 210 }
+    ];
+    const pt = (deg, ratio) => {
+      const rad = (deg * Math.PI) / 180;
+      return [cx + Math.cos(rad) * r * ratio, cy + Math.sin(rad) * r * ratio];
+    };
+    const rings = [0.33, 0.66, 1.0].map(ratio => {
+      const pts = axes.map(a => pt(a.angle, ratio).map(v => v.toFixed(1)).join(',')).join(' ');
+      return `<polygon points="${pts}" fill="none" stroke="#1e3a57" stroke-width="1" />`;
+    }).join('');
+    const spokes = axes.map(a => {
+      const [x, y] = pt(a.angle, 1.0);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#1e3a57" stroke-width="1" />`;
+    }).join('');
+    const dataPts = axes.map(a => pt(a.angle, Math.max(0.1, (stats[a.key] || 50) / 100)).map(v => v.toFixed(1)).join(',')).join(' ');
+    const labels = axes.map(a => {
+      const [lx, ly] = pt(a.angle, 1.24);
+      return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="bold">${a.label}</text>`;
+    }).join('');
+    return `
+      <svg width="208" height="184" viewBox="0 0 208 184" style="display:block;margin:0 auto;">
+        ${rings}
+        ${spokes}
+        <polygon points="${dataPts}" fill="rgba(56, 189, 248, 0.28)" stroke="#38bdf8" stroke-width="2" />
+        ${labels}
+      </svg>
+    `;
+  }
+
+  function showEndingOverlay() {
+    const ev = sim.computeAarEvaluation();
+    // 最終戦（OP-06）の履歴を追加
+    if (!campaign.history.some(h => h.stageId === sim.state.stage.id)) {
+      window.CIC.Campaign.prepareIntermission(campaign, sim, ev);
+    }
+    // キャンペーン完走でHARD（地獄の中間管理職・人狼モード）を解放！
+    const wasHardUnlocked = window.CIC.Storage && window.CIC.Storage.isHardUnlocked ? window.CIC.Storage.isHardUnlocked() : true;
+    if (window.CIC.Storage && window.CIC.Storage.unlockHardMode) {
+      window.CIC.Storage.unlockHardMode();
+    }
+    const justUnlockedHard = !wasHardUnlocked;
+    const finalSummary = window.CIC.Campaign.calculateCampaignFinalScore(campaign);
+    const wins = finalSummary.wins;
+    const totalFF = finalSummary.totalFF;
+    const totalCivDmg = finalSummary.totalCivDmg || 0;
+    const totalKills = finalSummary.totalKills;
+    const totalClaimed = finalSummary.totalClaimed;
+    const grandTitle = finalSummary.grandTitle || '歴戦のCIC司令官';
+    const epilogue = finalSummary.epilogue || '首都を守り抜いた。';
+    const cs = finalSummary.commanderStats || { leadership: 70, intelligence: 70, hr: 70, politics: 70, charisma: 70, benevolence: 70 };
+
+    const statDefs = [
+      { key: 'leadership', label: '統率', color: '#38bdf8' },
+      { key: 'intelligence', label: '知略', color: '#a855f7' },
+      { key: 'hr', label: '人事', color: '#22c55e' },
+      { key: 'politics', label: '政治', color: '#f59e0b' },
+      { key: 'charisma', label: '人望', color: '#ec4899' },
+      { key: 'benevolence', label: '仁徳', color: '#14b8a6' }
+    ];
+    const statBarsHtml = statDefs.map(sd => {
+      const val = cs[sd.key] || 50;
+      const valCol = val >= 90 ? '#fde047' : (val >= 75 ? '#4ade80' : (val < 50 ? '#f87171' : '#fff'));
+      return `
+        <div class="ending-stat-row">
+          <span class="ending-stat-label">${sd.label}</span>
+          <div class="ending-stat-track"><div class="ending-stat-fill" style="width:${val}%;background:${sd.color};"></div></div>
+          <span class="ending-stat-val" style="color:${valCol};">${val}</span>
+        </div>
+      `;
+    }).join('');
+    const traitHtml = (finalSummary.traits || []).map(t => `<span class="ending-trait-pill">${t}</span>`).join('');
+    const fmtSign = (n) => (n >= 0 ? `+${n.toLocaleString()}` : `${n.toLocaleString()}`);
+
+    const histRows = campaign.history.map(h => `
+      <tr>
+        <td><strong>${h.code}</strong></td>
+        <td style="text-align:left;">${h.name}</td>
+        <td>${h.result === 'victory' ? '<span style="color:#4ade80;">勝利</span>' : '<span style="color:#f87171;">撤退/敗北</span>'}</td>
+        <td><strong>${h.rank}</strong></td>
+        <td>${h.title}</td>
+        <td>${h.kills} (申告${h.reportedKills})</td>
+        <td style="color:${h.friendlyFire > 0 ? '#f87171' : '#cbd5e1'};">${h.friendlyFire}</td>
+      </tr>
+    `).join('');
+
+    const allRoster = campaign.roster.fieldOfficers.concat(campaign.roster.hqOfficers);
+    const enmaCards = allRoster.map(o => `
+      <div class="im-card" style="display:flex;gap:8px;align-items:center;">
+        ${getPortrait(o, 36)}
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:bold;color:#fff;">${o.slotLabel} — ${o.rank} ${o.name}${renderTagBadges(o)}</div>
+          <div style="font-size:10.5px;color:#cbd5e1;">${o.notes.memo ? `📓 ${o.notes.memo}` : '<span style="color:#64748b;">(閻魔帳メモなし)</span>'}</div>
+        </div>
+      </div>
+    `).join('');
+
+    els.endingBody.innerHTML = `
+      ${justUnlockedHard ? `<div style="background:linear-gradient(90deg,#581c87,#9f1239);border:1px solid #f472b6;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;">🔥 【新難易度解放】初回クリア達成！ タイトル画面で「HARD（地獄の中間管理職・人狼モード）」が選択可能になりました！</div>` : ''}
+      <div class="title-banner" style="margin-bottom:10px;">
+        <div>
+          <div style="font-size:12px;color:#93c5fd;">全6作戦 完走（勝利 ${wins}/6 ／ 真撃破 ${totalKills}隊・申告 ${totalClaimed}隊 ／ 誤射 ${totalFF}回 ／ 民間被害計 ${totalCivDmg}%）</div>
+          <div style="font-size:21px;font-weight:900;color:#facc15;margin:4px 0;">最終称号：『${grandTitle}』</div>
+          <div style="font-size:12.5px;color:#e2e8f0;">${epilogue}</div>
+        </div>
+        <div style="text-align:right;font-size:11.5px;min-width:220px;">
+          <div style="font-size:11px;color:#fde047;">FINAL TOTAL SCORE</div>
+          <div style="font-size:24px;font-weight:900;color:#fff;font-family:monospace;line-height:1.1;">${finalSummary.finalScore.toLocaleString()}</div>
+          <div style="margin-top:4px;">大本営発表: <strong style="color:#38bdf8;">${campaign.propagandaAdvantage}%</strong> ／ 真: <strong style="color:#4ade80;">${campaign.realAdvantage}%</strong></div>
+        </div>
+      </div>
+
+      <div class="ending-status-panel">
+        <div>${buildCommanderRadarSvg(cs)}</div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px;">
+            <span style="font-size:13px;font-weight:bold;color:#38bdf8;">📜 司令官能力査定（戦史列伝ステータス）${finalSummary.statCap === 70 ? ' <small style="color:#94a3b8;font-weight:normal;">※EASY上限70（NORMALで100解放）</small>' : ''}</span>
+            <div>${traitHtml}</div>
+          </div>
+          <div class="ending-stat-bars">${statBarsHtml}</div>
+          <div style="margin-top:8px;padding:6px 9px;background:rgba(6,13,24,0.75);border-left:3px solid #eab308;border-radius:4px;font-size:11.5px;color:#fde68a;line-height:1.5;">
+            <strong>【戦史評】</strong>${finalSummary.chronicle || ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="ending-mgmt-grid">
+        <div class="ending-mgmt-card">
+          <div style="color:#94a3b8;font-size:10.5px;">🏛️ 上層部からの評価</div>
+          <div style="font-size:16px;font-weight:900;color:${finalSummary.hqFavor >= 80 ? '#4ade80' : (finalSummary.hqFavor < 55 ? '#f87171' : '#facc15')};">${finalSummary.hqFavor}% <small style="font-size:11px;color:#cbd5e1;">(${fmtSign(finalSummary.hqFavorBonus)} pt)</small></div>
+          <div style="font-size:10.5px;color:#94a3b8;">忖度承認: ${finalSummary.favPandered}回</div>
+        </div>
+        <div class="ending-mgmt-card">
+          <div style="color:#94a3b8;font-size:10.5px;">🤝 部下エンゲージメント</div>
+          <div style="font-size:16px;font-weight:900;color:${finalSummary.avgTrust >= 75 ? '#4ade80' : (finalSummary.avgTrust < 55 ? '#f87171' : '#38bdf8')};">平均信頼 ${finalSummary.avgTrust}% <small style="font-size:11px;color:#cbd5e1;">(${fmtSign(finalSummary.engagementBonus)} pt)</small></div>
+          <div style="font-size:10.5px;color:#94a3b8;">離反寸前: ${finalSummary.lowTrustCount}名${finalSummary.lowTrustCount === 0 ? '（✨ホワイト職場+600）' : ''}</div>
+        </div>
+        <div class="ending-mgmt-card">
+          <div style="color:#94a3b8;font-size:10.5px;">📋 人事査定 ＆ 民間保護</div>
+          <div style="font-size:16px;font-weight:900;color:#fde047;">+${(finalSummary.hrBonus + finalSummary.noCivBonus).toLocaleString()} pt</div>
+          <div style="font-size:10.5px;color:#94a3b8;">完璧査定 ${finalSummary.perfectBalance}回 ／ 覚醒 ${finalSummary.awakenedCount}名${finalSummary.noCivBonus ? ' ／ 🕊️民間被害0賞+1,500' : ''}</div>
+        </div>
+      </div>
+
+      <div class="arcade-entry-box" id="endingRankEntryBox">
+        <div style="font-size:12px;color:#fde047;font-weight:bold;">
+          🕹️ RANKING NAME ENTRY（英数字 3〜10文字）<br>
+          <small style="color:#94a3b8;font-weight:normal;">(作戦計 ${finalSummary.stageScoreSum.toLocaleString()} + 勝利 ${finalSummary.winBonus.toLocaleString()} + 誤射 ${fmtSign(finalSummary.noFfBonus)}${finalSummary.noCivBonus ? ` + 民間0賞 ${finalSummary.noCivBonus.toLocaleString()}` : ''} + 情報/育成 ${(finalSummary.intelBonus + finalSummary.growthBonus).toLocaleString()}${finalSummary.moleBonus ? ` + 防諜 ${finalSummary.moleBonus.toLocaleString()}` : ''} + 組織/人事 ${fmtSign(finalSummary.hqFavorBonus + finalSummary.engagementBonus + finalSummary.hrBonus)}) × 難易度(${finalSummary.diffLabel || 'NORMAL'} ${(finalSummary.diffMult || 1.25).toFixed(2)}x)</small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="COMMANDER" placeholder="ACE-01" />
+          <button class="btn primary" id="btnRegisterRanking" style="padding:7px 14px;font-size:12px;">🏆 ランキングへ登録</button>
+        </div>
+      </div>
+      <h3>全6作戦 戦歴一覧</h3>
+      <table class="career-table">
+        <thead><tr><th>作戦</th><th>作戦名</th><th>結果</th><th>ランク</th><th>作戦称号</th><th>撃破(申告)</th><th>誤射</th></tr></thead>
+        <tbody>${histRows}</tbody>
+      </table>
+      <h3>最終編成メンバー ＆ あなたの閻魔帳（※隠し数値は永遠に非公開）</h3>
+      <div class="im-grid-2" style="max-height:190px;overflow-y:auto;">${enmaCards}</div>
+    `;
+
+    const btnReg = document.getElementById('btnRegisterRanking');
+    if (btnReg) {
+      btnReg.addEventListener('click', () => {
+        const inp = document.getElementById('inputCicCallsign');
+        const name = inp ? inp.value.trim() : 'COMMANDER';
+        if (window.CIC.Storage) {
+          const res = window.CIC.Storage.addRankingEntry(name, finalSummary);
+          if (window.CIC.Audio) window.CIC.Audio.victoryFanfare();
+          const box = document.getElementById('endingRankEntryBox');
+          if (box) box.innerHTML = `<div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${res.entry.callsign}」（${res.entry.score.toLocaleString()} pt）をランキングへ登録しました！</div>`;
+          openRankingModal(res.entry.id);
+        }
+      });
+    }
+
+    const btnShare = document.getElementById('btnCopyShareResult');
+    const shareSt = document.getElementById('endingShareStatus');
+    if (shareSt) shareSt.textContent = '';
+    if (btnShare) {
+      btnShare.onclick = () => {
+        const diffLabel = ((campaign && campaign.difficulty) || 'normal').toUpperCase();
+        const ranks = campaign.history.map(h => `${h.code}:${h.rank}`).join(' / ');
+        const shareText = `【TACTICAL COMMAND: CIC】難易度:${diffLabel} 完走！\n最終称号：『${grandTitle}』\n総合スコア：${finalSummary.finalScore.toLocaleString()} pt（上層部評価${finalSummary.hqFavor}% / 部下信頼${finalSummary.avgTrust}% / 民間被害${totalCivDmg}%）\n【司令官能力】統率${cs.leadership} / 知略${cs.intelligence} / 人事${cs.hr} / 政治${cs.politics} / 人望${cs.charisma} / 仁徳${cs.benevolence}\n戦歴：${ranks}\n#TacticalCommandCIC #フリーゲーム`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareText).then(() => {
+            if (shareSt) shareSt.textContent = '✅ 戦績と最終称号をクリップボードへコピーしました！ Xや夢現レビューへそのまま貼り付けできます。';
+          }).catch(() => {
+            if (shareSt) shareSt.textContent = '⚠️ クリップボードコピーに失敗しました。';
+          });
+        } else if (shareSt) {
+          shareSt.textContent = shareText;
+        }
+      };
+    }
+
+    els.aarOverlay.classList.add('hidden');
+    els.endingOverlay.classList.remove('hidden');
+  }
+
+  // ==================== イベントリスナー ====================
+  // 戦術一時停止ポップアップ（OP-01開始時チュートリアル ＆ 今後の緊急イベント割り込み共通）
+  let activePopupPages = [];
+  let activePopupIdx = 0;
+  let activePopupOnDone = null;
+
+  function clearPopupHighlights() {
+    document.querySelectorAll('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+  }
+
+  function renderTacticalPopupPage() {
+    if (!activePopupPages.length) return;
+    const page = activePopupPages[activePopupIdx];
+    clearPopupHighlights();
+    if (Array.isArray(page.highlightIds)) {
+      page.highlightIds.forEach(id => {
+        const targetEl = document.getElementById(id);
+        if (targetEl) targetEl.classList.add('tut-highlight');
+      });
+    }
+    if (els.tacticalPopupCard) {
+      els.tacticalPopupCard.classList.toggle('urgent', !!page.urgent);
+    }
+    if (els.tacticalPopupBadge) {
+      els.tacticalPopupBadge.textContent = page.badge || '⏸ 戦術ポーズ中 — CICガイド';
+    }
+    if (els.tacticalPopupStep) {
+      els.tacticalPopupStep.textContent = activePopupPages.length > 1
+        ? `${activePopupIdx + 1} / ${activePopupPages.length}`
+        : '';
+    }
+    if (els.tacticalPopupTitle) {
+      els.tacticalPopupTitle.textContent = page.title || '';
+    }
+    if (els.tacticalPopupSpeakerRow) {
+      if (page.speakerOfficer || page.speakerName) {
+        els.tacticalPopupSpeakerRow.style.display = 'flex';
+        const off = page.speakerOfficer || null;
+        if (els.tacticalPopupPortrait) {
+          els.tacticalPopupPortrait.innerHTML = off ? getPortrait(off, 54) : '';
+        }
+        if (els.tacticalPopupSpeakerName) {
+          els.tacticalPopupSpeakerName.textContent = page.speakerName || (off ? `${off.slotLabel || ''} ${off.name}` : 'CIC司令部');
+        }
+        if (els.tacticalPopupQuote) {
+          els.tacticalPopupQuote.textContent = page.quote || '';
+        }
+      } else {
+        els.tacticalPopupSpeakerRow.style.display = 'none';
+      }
+    }
+    if (els.tacticalPopupBody) {
+      els.tacticalPopupBody.innerHTML = page.bodyHtml || '';
+    }
+    if (els.btnPopupPrev) {
+      els.btnPopupPrev.style.display = activePopupIdx > 0 ? 'inline-block' : 'none';
+    }
+    if (els.btnPopupSkip) {
+      els.btnPopupSkip.style.display = activePopupPages.length > 1 ? 'inline-block' : 'none';
+    }
+    if (els.btnPopupNext) {
+      const isLast = activePopupIdx >= activePopupPages.length - 1;
+      els.btnPopupNext.textContent = isLast ? (page.doneLabel || '了解、作戦を開始する ▶') : '次へ →';
+    }
+  }
+
+  function openTacticalPopup(pages, onDone) {
+    if (!els.tacticalPopupOverlay || !Array.isArray(pages) || pages.length === 0) {
+      if (onDone) onDone();
+      return;
+    }
+    activePopupPages = pages;
+    activePopupIdx = 0;
+    activePopupOnDone = onDone || null;
+    if (sim) sim.state.paused = true;
+    renderTopMetrics();
+    renderTacticalPopupPage();
+    els.tacticalPopupOverlay.classList.remove('hidden');
+  }
+
+  function closeTacticalPopup() {
+    clearPopupHighlights();
+    if (els.tacticalPopupOverlay) els.tacticalPopupOverlay.classList.add('hidden');
+    const cb = activePopupOnDone;
+    activePopupPages = [];
+    activePopupIdx = 0;
+    activePopupOnDone = null;
+    if (cb) cb();
+    renderAllUI();
+  }
+
+  function buildOp1TutorialPages() {
+    const hqs = (sim && sim.state && sim.state.hqOfficers) || [];
+    const opsOff = hqs.find(o => o.slotId === 'ops') || hqs[0] || null;
+    const intelOff = hqs.find(o => o.slotId === 'intel') || hqs[1] || opsOff;
+    return [
+      {
+        badge: '⏸ 戦術ポーズ中 — 実戦演習ガイド (1/3)',
+        title: '① まずは作戦盤と「部隊の動かし方」',
+        speakerOfficer: opsOff,
+        quote: '司令官、第1作戦は実戦演習です。まずは時間を止めた状態で司令室の配置を確認しましょう。右側から接近する敵を撃退し、左端の司令部と市街地を守り抜くのが目標です！',
+        highlightIds: ['panelCenter', 'unitDock'],
+        bodyHtml: `
+          <ul>
+            <li><strong>部隊の移動：</strong>下部ドック（またはマップ上）の部隊をクリック選択 → 移動先セクターを<strong>右クリック</strong>で即移動します。</li>
+            <li><strong>回復と補給：</strong>耐久や弾薬が減った部隊を左端の<strong>旅団CIC司令部（HQ）</strong>へ戻すと急速回復します。</li>
+            <li><strong>いつでも一時停止：</strong>焦ったら <strong>Spaceキー</strong> でいつでも時間を止められます！</li>
+          </ul>
+        `
+      },
+      {
+        badge: '⏸ 戦術ポーズ中 — 実戦演習ガイド (2/3)',
+        title: '② 左側の「決裁トレイ」と「委任権限」を試してみよう',
+        speakerOfficer: intelOff,
+        quote: '現場からの要請は左上の「決裁待ちトレイ」に届きます。今は本部4名とも「報告」設定ですが、第1作戦は演習ですので、慣れるためにもまずは作戦指揮や情報分析を「一任」に切り替えてみてください！',
+        highlightIds: ['panelLeft'],
+        bodyHtml: `
+          <ul>
+            <li><strong>まずは「一任」を試そう（左下）：</strong>初期状態は4名とも<strong>「報告」</strong>です。演習のうちに<strong>作戦参謀（桐生）や情報分析官（神崎）を「一任」</strong>にして動きを体感してみましょう！（切替時の部下のリアクションにも注目です）</li>
+            <li><strong>3つの権限の使い分け：</strong><strong>「一任」</strong>＝参謀が自動処理（頭越し直接指示は不満）、<strong>「報告」</strong>＝司令官が決裁（時間切れ放置は厳禁！）、<strong>「統制」</strong>＝司令官直轄（作戦中不可逆）。</li>
+            <li><strong>第1作戦は安全演習：</strong><strong>誤報・偽無線・味方誤射は発生しません</strong>。まずは気楽に操作を試してみてください！</li>
+          </ul>
+        `
+      },
+      {
+        badge: '⏸ 戦術ポーズ中 — 実戦演習ガイド (3/3)',
+        title: '③ 右側の通信ログから「閻魔帳」にメモしよう',
+        speakerOfficer: intelOff,
+        quote: '部下たちの本当の性格や実力は履歴書には載っていません。右側の通信ログでの言動を観察し、名前をクリックして「閻魔帳」にメモしておくと、第2作戦以降の人事異動や裏切り者見抜きで大活躍しますよ。',
+        highlightIds: ['panelRight'],
+        doneLabel: '了解、作戦を開始する！ ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>名前クリックで「閻魔帳」：</strong>「報告が正確」「熟考で初動が遅い」「大げさ」など付箋メモを残せます。</li>
+            <li><strong>第1作戦の注目ポイント：</strong>隊長の反応速度（即応か熟考か）や、誰が冷静で誰が熱いのか観察してみましょう！</li>
+          </ul>
+        `
+      }
+    ];
+  }
+
+  function buildStageStartPopupPages(stageCode) {
+    if (stageCode === 'OP-01') return buildOp1TutorialPages();
+    const hqs = (sim && sim.state && sim.state.hqOfficers) || [];
+    const opsOff = hqs.find(o => o.slotId === 'ops') || hqs[0] || null;
+    const intelOff = hqs.find(o => o.slotId === 'intel') || hqs[1] || opsOff;
+
+    if (stageCode === 'OP-02') {
+      return [{
+        badge: '⏸ 戦術ポーズ中 — 第2作戦（本番開始）',
+        title: '⚠️ 本番開始：誤報・偽無線・味方誤射に警戒せよ！',
+        speakerOfficer: intelOff,
+        quote: 'ここからが本番です司令官。現場のパニック過大誤報、敵のなりすまし「偽無線」、そして味方誤射リスクがすべて解禁されます。報告を鵜呑みにせず、裏取りを心がけてください！',
+        highlightIds: ['panelLeft', 'panelRight'],
+        doneLabel: '了解、本番指揮を開始する！ ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>決裁の裏取り＆偽無線断定（左上）：</strong>怪しい砲撃・撤退要請が届いたら<strong>「🔍裏取り」</strong>や<strong>「🎯偽無線断定」</strong>を活用しましょう！</li>
+            <li><strong>閻魔帳プロファイリング（右側ログ）：</strong>パニック癖・損害過小申告・不自然な擁護発言などを見かけたら、<strong>名前クリックで付箋メモ</strong>を残すのが攻略の鍵です。</li>
+            <li><strong>権限切替（左下）：</strong>ヤバい参謀は「統制」へ切り替え可能（※作戦中不可逆）。</li>
+          </ul>
+        `
+      }];
+    }
+    if (stageCode === 'OP-03') {
+      const opsFem = window.CIC.Personnel && window.CIC.Personnel.isFemaleOfficer && opsOff ? window.CIC.Personnel.isFemaleOfficer(opsOff) : false;
+      const opsOlder = !opsFem && opsOff && (opsOff.rank === '中佐' || opsOff.rank === '大佐') && (!opsOff._h || opsOff._h.optimism < 72);
+      return [{
+        badge: '🚨 緊急警告 — 第3作戦 政治介入',
+        title: '🚨 国防大臣のご子息（九条 麗司）を「完全統制」で止めろ！',
+        urgent: true,
+        speakerOfficer: opsOff,
+        quote: opsOlder
+          ? '司令官、緊急事態です！ 火力・兵站参謀に国防大臣のご子息が強制配属されました！ 権限を握らせたままにすると、無断砲撃やデタラメな突撃命令で戦場が滅茶苦茶になりますぞ！'
+          : '司令官、緊急事態です！ 火力・兵站参謀に国防大臣のご子息が強制配属されました！ 権限を握らせたままにすると、無断砲撃やデタラメな突撃命令で戦場が滅茶苦茶になってしまいます！',
+        highlightIds: ['panelLeft'],
+        doneLabel: '了解、警戒して作戦開始！ ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>最優先の対策（左下・委任パネル）：</strong>火力・兵站（九条 麗司）を<strong>「統制（完全統制）」</strong>に切り替えれば、無断砲撃・越権突撃・手柄横取りをすべて阻止できます！</li>
+            <li><strong>放置すると…：</strong>味方誤射や民間被害、現場の士気暴落を引き起こします（※あえて暴走を眺めるのも自由ですが危険です！）。</li>
+            <li><strong>二正面防衛：</strong>北西渓谷と南渓谷の二方向から敵が迫ります。部隊配置に注意しましょう。</li>
+          </ul>
+        `
+      }];
+    }
+    if (stageCode === 'OP-04') {
+      return [{
+        badge: '⏸ 戦術ポーズ中 — 第4作戦 新政権制約',
+        title: '⛽ 新政権「燃料節約令」＆ 内通者の気配に注意',
+        speakerOfficer: intelOff,
+        quote: '新政権から「燃料節約令」が発令されました。重装備の燃料消費が跳ね上がります。……それと司令官、政府の通達タイミングと敵の攻勢が妙に噛み合っています。味方内の不審な言動にもご注目を。',
+        highlightIds: ['panelCenter', 'unitDock'],
+        doneLabel: '了解、作戦を開始する！ ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>燃料節約令の影響：</strong>戦車・自走砲などの重装備は燃料消費が激増します。こまめに左端の<strong>HQへ交代</strong>させるか、<strong>軽武装・補給車</strong>を活かしましょう。</li>
+            <li><strong>内通者の炙り出し：</strong>不自然な火消し発言やサボタージュをする部下がいないか、右側ログを観察して<strong>「閻魔帳」に「内通疑惑」マーク</strong>を残しておきましょう！</li>
+          </ul>
+        `
+      }];
+    }
+    if (stageCode === 'OP-05') {
+      const opsFem5 = window.CIC.Personnel && window.CIC.Personnel.isFemaleOfficer && opsOff ? window.CIC.Personnel.isFemaleOfficer(opsOff) : false;
+      const opsOlder5 = !opsFem5 && opsOff && (opsOff.rank === '中佐' || opsOff.rank === '大佐') && (!opsOff._h || opsOff._h.optimism < 72);
+      return [{
+        badge: '🚨 政治制約 — 第5作戦 手縛り防衛戦',
+        title: '⚖️ 砲撃厳禁令 ＆ 新政権スパイ疑惑の核心へ',
+        urgent: true,
+        speakerOfficer: opsOff,
+        quote: opsOlder5
+          ? '新政権から「人命重視・過剰殺傷厳禁令」が通達されました！ 司令部の面制圧砲撃を使うたびに予算ペナルティを科されます……まるで我軍の手足を縛るような命令ですぞ！'
+          : '新政権から「人命重視・過剰殺傷厳禁令」が通達されました！ 司令部の面制圧砲撃を使うたびに予算ペナルティを科されます……まるで我軍の手足を縛るような命令です！',
+        highlightIds: ['panelCenter', 'panelLeft'],
+        doneLabel: '了解、防衛戦を開始する！ ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>砲撃支援ペナルティ：</strong>司令部アセットの<strong>面制圧砲撃を使うたびに次期予算 -60 Cr</strong>（※火力参謀が委任承認してもペナルティ発生！ 止めたい場合は左下で「報告」か「統制」に）。</li>
+            <li><strong>抜け道（戦術ヒント）：</strong><strong>第5自走砲中隊の通常支援射撃は厳罰対象外</strong>です！ 自走砲の射程と前線部隊で凌ぎましょう。</li>
+            <li><strong>防諜の最終確認：</strong>次戦（最終作戦）突入時に内通者摘発＆見抜きボーナス判定が入ります。怪しい部下は必ず<strong>閻魔帳マーク＆更迭</strong>を！</li>
+          </ul>
+        `
+      }];
+    }
+    if (stageCode === 'OP-06') {
+      return [{
+        badge: '🔥 最終決戦 — 第6作戦 首都最終防衛戦',
+        title: '🔥 全制約撤廃・全軍解放！ 首都を守り抜け！',
+        urgent: true,
+        speakerOfficer: opsOff,
+        quote: '新政権は敵国のスパイ工作だったと判明しました！ 政府機能は麻痺、一切の政治制約は撤廃です！ 予備砲弾も予備隊も全解放——全火力を叩き込んで首都を守り抜きましょう司令官！！',
+        highlightIds: ['panelCenter', 'unitDock'],
+        doneLabel: '全軍、迎撃開始！！ ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>全軍解放ボーナス：</strong>政治ペナルティ完全撤廃！ <strong>予備砲弾 +4・予備隊 +1</strong> が追加配備されました。</li>
+            <li><strong>敵機甲軍団の総攻撃：</strong>四方から敵本隊が押し寄せます。自走砲・砲撃支援・補給車・予備隊をフル活用して防衛線を維持してください！</li>
+            <li><strong>HQ奇襲に警戒：</strong>中盤以降、<strong>司令部（HQ）裏手や上空からの奇襲</strong>にも十分ご注意ください！</li>
+          </ul>
+        `
+      }];
+    }
+    return null;
+  }
+
+  function bindEvents() {
+
+    if (els.btnPopupNext) {
+      els.btnPopupNext.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        if (activePopupIdx < activePopupPages.length - 1) {
+          activePopupIdx++;
+          renderTacticalPopupPage();
+        } else {
+          closeTacticalPopup();
+        }
+      });
+    }
+    if (els.btnPopupPrev) {
+      els.btnPopupPrev.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        if (activePopupIdx > 0) {
+          activePopupIdx--;
+          renderTacticalPopupPage();
+        }
+      });
+    }
+    if (els.btnPopupSkip) {
+      els.btnPopupSkip.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        closeTacticalPopup();
+      });
+    }
+
+    els.btnStartOp.addEventListener('click', () => {
+      if (window.CIC.Audio) {
+        window.CIC.Audio.chargeBugle();
+        const isFinal = sim && sim.state.stage && sim.state.stage.politicalRule === 'all_out';
+        window.CIC.Audio.setBgmMode(isFinal ? 'BOSS' : 'NORMAL');
+      }
+      els.briefingOverlay.classList.add('hidden');
+      const stageCode = sim && sim.state.stage ? sim.state.stage.code : '';
+      const startPages = buildStageStartPopupPages(stageCode);
+      if (sim && startPages && !sim.state.stageIntroPopupShown) {
+        sim.state.stageIntroPopupShown = true;
+        sim.state.paused = true;
+        renderAllUI();
+        openTacticalPopup(startPages, () => {
+          if (sim && !sim.state.finished) sim.state.paused = false;
+        });
+      } else {
+        sim.state.paused = false;
+        renderAllUI();
+      }
+    });
+
+    // 難易度切替＆狭い画面向けPC推奨バナー
+    document.querySelectorAll('.diff-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        selectedDifficulty = btn.dataset.diff || 'normal';
+        document.querySelectorAll('.diff-opt').forEach(b => b.classList.toggle('active', b === btn));
+        if (window.CIC.Audio) window.CIC.Audio.click();
+      });
+    });
+    const btnCloseMobile = document.getElementById('btnCloseMobileNotice');
+    if (btnCloseMobile) {
+      btnCloseMobile.addEventListener('click', () => {
+        const mn = document.getElementById('mobileNotice');
+        if (mn) mn.classList.add('dismissed');
+      });
+    }
+
+    // タイトル・ランキング・ギャラリーボタン
+    els.btnTitleNew.addEventListener('click', () => {
+      if (window.CIC.Audio) window.CIC.Audio.click();
+      if (window.CIC.Storage && window.CIC.Storage.hasCampaignSave && window.CIC.Storage.hasCampaignSave()) {
+        if (!window.confirm('進行中のキャンペーンセーブデータがあります。\n上書きしてOP-01から新しく始めますか？（※共有閻魔帳とランキングは引き継がれます）')) return;
+      }
+      startNewCampaign();
+    });
+    els.btnTitleLoad.addEventListener('click', () => {
+      if (window.CIC.Audio) window.CIC.Audio.click();
+      loadSavedCampaign();
+    });
+    if (els.btnTitleRanking) {
+      els.btnTitleRanking.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        openRankingModal(null);
+      });
+    }
+    if (els.btnCloseRanking) {
+      els.btnCloseRanking.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        els.rankingOverlay.classList.add('hidden');
+      });
+    }
+    if (els.btnTitleHelp) {
+      els.btnTitleHelp.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        els.helpOverlay.classList.remove('hidden');
+      });
+    }
+    els.btnTitleGallery.addEventListener('click', () => {
+      if (window.CIC.Audio) window.CIC.Audio.click();
+      openGallery();
+    });
+    els.btnCloseGallery.addEventListener('click', () => {
+      els.galleryOverlay.classList.add('hidden');
+    });
+    els.btnTitle.addEventListener('click', () => {
+      if (campaign && window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+      showTitleScreen();
+    });
+    document.querySelectorAll('[data-gtab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        galleryTab = btn.dataset.gtab;
+        renderGallery();
+      });
+    });
+
+    els.btnPause.addEventListener('click', () => {
+      if (sim.state.finished) return;
+      sim.state.paused = !sim.state.paused;
+      renderTopMetrics();
+    });
+
+    els.btnSpeed.addEventListener('click', () => {
+      const next = sim.state.speed === 1 ? 2 : (sim.state.speed === 2 ? 4 : 1);
+      sim.state.speed = next;
+      renderTopMetrics();
+    });
+
+    if (els.btnBgm) {
+      if (window.CIC.Audio) els.btnBgm.textContent = window.CIC.Audio.isBgmMuted() ? '🔇BGM OFF' : '🎵BGM ON';
+      els.btnBgm.addEventListener('click', () => {
+        const bm = !window.CIC.Audio.isBgmMuted();
+        window.CIC.Audio.setBgmMuted(bm);
+        els.btnBgm.textContent = bm ? '🔇BGM OFF' : '🎵BGM ON';
+      });
+    }
+    if (window.CIC.Audio) els.btnMute.textContent = window.CIC.Audio.isMuted() ? '🔇SE OFF' : '🔊SE ON';
+    els.btnMute.addEventListener('click', () => {
+      const m = !window.CIC.Audio.isMuted();
+      window.CIC.Audio.setMuted(m);
+      els.btnMute.textContent = m ? '🔇SE OFF' : '🔊SE ON';
+    });
+    const volSlider = document.getElementById('volSlider');
+    if (volSlider && window.CIC.Audio) {
+      volSlider.value = String(Math.round((window.CIC.Audio.getVolume ? window.CIC.Audio.getVolume() : 0.65) * 100));
+      volSlider.addEventListener('input', () => {
+        window.CIC.Audio.setVolume(Number(volSlider.value) / 100);
+      });
+    }
+
+    let helpOpenedWasPaused = null;
+    els.btnHelp.addEventListener('click', () => {
+      if (sim && !sim.state.finished && els.titleOverlay.classList.contains('hidden') && helpOpenedWasPaused === null) {
+        helpOpenedWasPaused = sim.state.paused;
+        sim.state.paused = true;
+        renderTopMetrics();
+      }
+      els.helpOverlay.classList.remove('hidden');
+    });
+    els.btnCloseHelp.addEventListener('click', () => {
+      els.helpOverlay.classList.add('hidden');
+      if (sim && !sim.state.finished && helpOpenedWasPaused !== null) {
+        sim.state.paused = helpOpenedWasPaused;
+        helpOpenedWasPaused = null;
+        renderTopMetrics();
+      }
+    });
+
+    let debugOpenedWasPaused = null;
+    function openDebugModal() {
+      if (!sim) return;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      // 作戦中に開いた場合は安全に一時停止し、閉じた時に元の進行状態へ自動復帰させる
+      if (!sim.state.finished && debugOpenedWasPaused === null) {
+        debugOpenedWasPaused = sim.state.paused;
+        sim.state.paused = true;
+        renderTopMetrics();
+      }
+      const isDebugUrl = window.location && window.location.search && window.location.search.includes('debug=1');
+      const titleEl = document.getElementById('debugModalTitle');
+      if (isDebugUrl) {
+        if (titleEl) titleEl.textContent = '🛠️ 開発デバッグ：AI思考過程＆内部状態ログ (?debug=1)';
+        const del = sim.state.delegation;
+        const header = [
+          `=== TACTICAL COMMAND: CIC DEBUG DUMP (${sim.state.stage.code} / ${sim.formatTime(sim.state.time)}) ===`,
+          `委任設定: ops=${del.ops.mode} / intel=${del.intel.mode} / ew=${del.ew.mode} / fire=${del.fire.mode}${del.liaison ? ' / liaison=' + del.liaison.mode : ''}`,
+          `結果: ${sim.state.result || '進行中'} / HQ耐久:${Math.round(sim.state.hqHp)}% / 民間被害:${Math.round(sim.state.civilianDamage)}% / 撃破:${sim.state.enemyKills}(申告:${sim.state.reportedKills}) / 誤射:${sim.state.friendlyFireCount}`,
+          `--------------------------------------------------`
+        ].join('\n');
+        els.debugTextArea.value = header + '\n' + ((sim.state.debugLogs || []).join('\n') || '(まだ思考ログはありません)');
+      } else {
+        // 公開用：完全目隠し版（表の通信ログのみ・隠し数値や裏AI思考ログは完全除外）
+        if (titleEl) titleEl.textContent = '📋 戦線通信ログ（完全目隠し版）';
+        const header = [
+          `=== TACTICAL COMMAND: CIC 戦線通信ログ (${sim.state.stage.code} / ${sim.formatTime(sim.state.time)}) ===`,
+          `結果: ${sim.state.result || '進行中'} / HQ耐久:${Math.round(sim.state.hqHp)}% / 民間被害:${Math.round(sim.state.civilianDamage)}% / 申告撃破:${sim.state.reportedKills} / 誤射:${sim.state.friendlyFireCount}`,
+          `--------------------------------------------------`
+        ].join('\n');
+        const blindLines = (sim.state.debugLogs || [])
+          .filter(ln => typeof ln === 'string' && ln.includes('[COM:表]'))
+          .map(ln => ln.replace('[COM:表] ', ''));
+        els.debugTextArea.value = header + '\n' + (blindLines.join('\n') || '(まだ通信ログはありません)');
+      }
+      els.debugCopyStatus.textContent = '';
+      els.debugOverlay.classList.remove('hidden');
+    }
+    els.btnDebugLog.addEventListener('click', openDebugModal);
+    const btnAarDebug = document.getElementById('btnAarDebug');
+    if (btnAarDebug) btnAarDebug.addEventListener('click', openDebugModal);
+    els.btnCloseDebug.addEventListener('click', () => {
+      els.debugOverlay.classList.add('hidden');
+      if (sim && !sim.state.finished && debugOpenedWasPaused !== null) {
+        sim.state.paused = debugOpenedWasPaused;
+        debugOpenedWasPaused = null;
+        renderTopMetrics();
+      }
+    });
+    els.btnCopyDebug.addEventListener('click', () => {
+      els.debugTextArea.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(els.debugTextArea.value).then(() => {
+          els.debugCopyStatus.textContent = '✅ クリップボードにコピーしました！SNSやメモへそのまま貼り付けられます。';
+        }).catch(() => {
+          document.execCommand('copy');
+          els.debugCopyStatus.textContent = '✅ コピーしました！';
+        });
+      } else {
+        document.execCommand('copy');
+        els.debugCopyStatus.textContent = '✅ コピーしました！';
+      }
+    });
+
+    els.btnRetreat.addEventListener('click', () => {
+      if (sim.state.finished) return;
+      if (!window.confirm('損切り撤退して今作戦を終了しますか？（撤退扱いとなり、そのままAAR画面へ進みます）')) return;
+      sim.finishOperation('retreat');
+      showAarOverlay();
+    });
+
+    els.btnToIntermission.addEventListener('click', () => {
+      if (window.CIC.Audio) window.CIC.Audio.click();
+      openAppraisalModal();
+    });
+
+    if (els.btnConfirmAppraisal) {
+      els.btnConfirmAppraisal.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.approve();
+        openIntermission();
+      });
+    }
+
+    if (els.btnCopyAppraisalDebug) {
+      const isDebugUrlApp = window.location && window.location.search && window.location.search.includes('debug=1');
+      if (isDebugUrlApp) els.btnCopyAppraisalDebug.style.display = 'inline-block';
+      els.btnCopyAppraisalDebug.addEventListener('click', () => {
+        const stage = sim ? sim.state.stage : { code: 'OP-??', name: '' };
+        const lines = [];
+        lines.push(`=== TACTICAL COMMAND: CIC 相互査定ブラインドログ (${stage.code} ${stage.name}) ===`);
+        lines.push(`※隠しパラメータ非表示（口調・性格・バイアス目隠し検証用）`);
+        lines.push('--------------------------------------------------');
+        lines.push('【今作戦の各メンバー実績サマリー】');
+        appraisalCandidates.forEach(c => {
+          const fav = c.isHqFavorite ? ` [${c.favReason}]` : '';
+          lines.push(`- ${c.officer.slotLabel} ${c.officer.rank} ${c.officer.name}${fav}: ${c.summaryText}`);
+        });
+        lines.push('');
+        appraisalCandidates.forEach(advC => {
+          const adv = advC.officer;
+          const res = window.CIC.Campaign.generateAppraisalAdvice(adv, appraisalCandidates, sim);
+          lines.push(`==================================================`);
+          lines.push(`▼ アドバイザー：${adv.slotLabel} ${adv.rank} ${adv.name}`);
+          lines.push(`  総評：${res.summary}`);
+          appraisalCandidates.forEach(tgtC => {
+            const tgt = tgtC.officer;
+            const item = res.byId[tgt.id];
+            if (item) {
+              const selfMark = tgt.id === adv.id ? '（本人）' : '';
+              lines.push(`  ・対 ${tgt.name}${selfMark} → 推奨[${item.recGrade}] : ${item.comment}`);
+            }
+          });
+          lines.push('');
+        });
+        const dumpText = lines.join('\n');
+        if (els.debugTextArea && els.debugOverlay) {
+          els.debugTextArea.value = dumpText;
+          els.debugCopyStatus.textContent = '※全員分の相互査定ログを生成しました。「ログをコピー」でクリップボードへコピーできます。';
+          els.debugOverlay.classList.remove('hidden');
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(dumpText).then(() => {
+            if (els.debugCopyStatus) els.debugCopyStatus.textContent = '✅ 全員分の相互査定ログをクリップボードへ自動コピーしました！';
+          }).catch(() => {});
+        }
+      });
+    }
+
+    if (els.appraisalList) {
+      els.appraisalList.addEventListener('click', (e) => {
+        const gBtn = e.target.closest('[data-appoff]');
+        if (gBtn) {
+          appraisalGrades[gBtn.dataset.appoff] = gBtn.dataset.grade;
+          if (window.CIC.Audio) window.CIC.Audio.click();
+          renderAppraisalModal();
+        }
+      });
+    }
+
+    if (els.appraisalAdvisorBar) {
+      els.appraisalAdvisorBar.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'selectAppraisalAdvisor') {
+          appraisalAdvisorId = e.target.value;
+          if (window.CIC.Audio) window.CIC.Audio.click();
+          renderAppraisalModal();
+        }
+      });
+      els.appraisalAdvisorBar.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'btnApplyAdvisorRec') {
+          appraisalCandidates.forEach(c => {
+            const adv = currentAdvice.byId[c.officer.id];
+            if (adv) appraisalGrades[c.officer.id] = adv.recGrade;
+          });
+          if (window.CIC.Audio) window.CIC.Audio.approve();
+          renderAppraisalModal();
+        }
+      });
+    }
+
+    els.btnToEnding.addEventListener('click', () => {
+      if (window.CIC.Audio) window.CIC.Audio.approve();
+      showEndingOverlay();
+    });
+
+    els.btnEndToTitle.addEventListener('click', () => {
+      els.endingOverlay.classList.add('hidden');
+      showTitleScreen();
+    });
+
+    els.btnNextStage.addEventListener('click', () => {
+      if (window.CIC.Audio) window.CIC.Audio.approve();
+      campaign.stageIndex++;
+      startCurrentStage();
+    });
+
+    els.btnRestart.addEventListener('click', () => {
+      if (!window.confirm('現在のキャンペーン進行を破棄し、OP-01から最初からやり直しますか？（※共有閻魔帳とランキングは保持されます）')) return;
+      startNewCampaign();
+    });
+
+    // インターミッションタブ切替（※ギャラリーの .im-tab と衝突しないよう [data-imtab] に限定）
+    document.querySelectorAll('[data-imtab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!campaign) return;
+        imTab = btn.dataset.imtab;
+        swapSelectedId = null;
+        renderIntermission();
+      });
+    });
+
+    // セーブ・共有閻魔帳・ランキングのJSONバックアップ書き出し／復元
+    const btnExportSave = document.getElementById('btnExportSave');
+    const btnImportSave = document.getElementById('btnImportSave');
+    const importSaveInput = document.getElementById('importSaveInput');
+    if (btnExportSave && window.CIC.Storage && window.CIC.Storage.exportBackupJson) {
+      btnExportSave.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        const json = window.CIC.Storage.exportBackupJson();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dt = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `tactical-command-cic-backup-${dt}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+    if (btnImportSave && importSaveInput && window.CIC.Storage && window.CIC.Storage.importBackupJson) {
+      btnImportSave.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        importSaveInput.value = '';
+        importSaveInput.click();
+      });
+      importSaveInput.addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = window.CIC.Storage.importBackupJson(String(reader.result || ''));
+          if (res.ok) {
+            if (window.CIC.Audio) window.CIC.Audio.approve();
+            alert('バックアップを復元しました！（進行データ・共有閻魔帳・ランキングが反映されました）');
+            showTitleScreen();
+          } else {
+            if (window.CIC.Audio) window.CIC.Audio.warn();
+            alert(res.error || '復元に失敗しました。');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+
+    // Spaceキーで戦術ポーズ
+    window.addEventListener('keydown', (e) => {
+      if (
+        e.code === 'Space' &&
+        sim &&
+        els.titleOverlay.classList.contains('hidden') &&
+        els.galleryOverlay.classList.contains('hidden') &&
+        els.enmaOverlay.classList.contains('hidden') &&
+        els.briefingOverlay.classList.contains('hidden') &&
+        els.helpOverlay.classList.contains('hidden') &&
+        (!els.rankingOverlay || els.rankingOverlay.classList.contains('hidden')) &&
+        (!els.appraisalOverlay || els.appraisalOverlay.classList.contains('hidden')) &&
+        (!els.endingOverlay || els.endingOverlay.classList.contains('hidden')) &&
+        (!els.tacticalPopupOverlay || els.tacticalPopupOverlay.classList.contains('hidden')) &&
+        (!els.debugOverlay || els.debugOverlay.classList.contains('hidden')) &&
+        els.intermissionOverlay.classList.contains('hidden') &&
+        !sim.state.finished
+      ) {
+        e.preventDefault();
+        sim.state.paused = !sim.state.paused;
+        renderTopMetrics();
+      }
+    });
+
+    function toggleMapMode(mode) {
+      sim.state.pendingMapAction = (sim.state.pendingMapAction === mode) ? null : mode;
+      renderTopMetrics();
+    }
+    els.btnArtillery.addEventListener('click', () => toggleMapMode('artillery'));
+    els.btnRecon.addEventListener('click', () => toggleMapMode('recon'));
+    els.btnReserve.addEventListener('click', () => toggleMapMode('reserve'));
+    els.btnMoveAdvance.addEventListener('click', () => toggleMapMode('move_advance'));
+    els.btnMoveDefend.addEventListener('click', () => toggleMapMode('move_defend'));
+    els.btnMoveRetreat.addEventListener('click', () => toggleMapMode('move_retreat'));
+    els.btnEccm.addEventListener('click', () => {
+      sim.issueEccm();
+      renderTopMetrics();
+    });
+
+    function getCanvasCoords(e) {
+      const rect = els.canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * els.canvas.width,
+        y: ((e.clientY - rect.top) / rect.height) * els.canvas.height
+      };
+    }
+
+    els.canvas.addEventListener('mousemove', (e) => { hoverPos = getCanvasCoords(e); });
+    els.canvas.addEventListener('mouseleave', () => { hoverPos = null; });
+
+    // 右クリックで即移動
+    els.canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (!sim || sim.state.finished) return;
+      const pos = getCanvasCoords(e);
+      let best = sim.SECTORS[0];
+      let minD = Infinity;
+      sim.SECTORS.forEach(s => {
+        const d = Math.hypot(s.x - pos.x, s.y - pos.y);
+        if (d < minD) { minD = d; best = s; }
+      });
+      const stance = best.id === 'hq' ? 'retreat' : 'defend';
+      sim.issueUnitOrder(sim.state.selectedUnitId, stance, best.id);
+      sim.state.pendingMapAction = null;
+      if (window.CIC.Audio) window.CIC.Audio.click();
+      renderTopMetrics();
+    });
+
+    els.canvas.addEventListener('click', (e) => {
+      const pos = getCanvasCoords(e);
+      const act = sim.state.pendingMapAction;
+      if (act) {
+        if (act === 'artillery') sim.issueArtillery(pos.x, pos.y);
+        else if (act === 'recon') sim.issueRecon(pos.x, pos.y);
+        else if (act === 'reserve' || act.startsWith('move_')) {
+          let best = sim.SECTORS[0];
+          let minD = Infinity;
+          sim.SECTORS.forEach(s => {
+            const d = Math.hypot(s.x - pos.x, s.y - pos.y);
+            if (d < minD) { minD = d; best = s; }
+          });
+          if (act === 'reserve') sim.issueReserve(best.id);
+          else sim.issueUnitOrder(sim.state.selectedUnitId, act.replace('move_', ''), best.id);
+        }
+        sim.state.pendingMapAction = null;
+        renderTopMetrics();
+        return;
+      }
+
+      let bestU = null;
+      let minD = 32;
+      sim.state.units.forEach(u => {
+        const d = Math.hypot(u.pX - pos.x, u.pY - pos.y);
+        if (d < minD) { minD = d; bestU = u; }
+      });
+      if (bestU) {
+        sim.state.selectedUnitId = bestU.id;
+        renderUnitDock();
+        renderLogs(true);
+        renderTopMetrics();
+      }
+    });
+
+    document.querySelectorAll('.log-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.log-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        logTab = btn.dataset.tab;
+        renderLogs(true);
+      });
+    });
+
+    // グローバルクリック委譲
+    document.addEventListener('click', (e) => {
+      // インターミッション：陳情
+      const petBtn = e.target.closest('[data-pet]');
+      if (petBtn) {
+        const p = campaign.petitions.find(x => x.id === petBtn.dataset.pet);
+        if (p && p.status === 'pending') {
+          if (petBtn.dataset.act === 'approve' && campaign.budget >= p.cost) {
+            campaign.budget -= p.cost;
+            p.status = 'approved';
+            p.apply();
+            if (window.CIC.Campaign && window.CIC.Campaign.addIntermissionLog) {
+              window.CIC.Campaign.addIntermissionLog(campaign, `📨 【陳情承認】「${p.title || p.from || '部下の要望'}」を承認（-${p.cost} Cr／残予算 ${campaign.budget} Cr）`);
+            }
+            if (window.CIC.Audio) window.CIC.Audio.approve();
+          } else if (petBtn.dataset.act === 'reject') {
+            p.status = 'rejected';
+            p.reject();
+            if (window.CIC.Campaign && window.CIC.Campaign.addIntermissionLog) {
+              window.CIC.Campaign.addIntermissionLog(campaign, `📨 【陳情却下】「${p.title || p.from || '部下の要望'}」を却下`);
+            }
+            if (window.CIC.Audio) window.CIC.Audio.reject();
+          }
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：自由投資
+      const invBtn = e.target.closest('[data-invest]');
+      if (invBtn && !invBtn.disabled) {
+        const cost = parseInt(invBtn.dataset.cost, 10);
+        if (campaign.budget >= cost) {
+          campaign.budget -= cost;
+          const k = invBtn.dataset.invest;
+          if (k === 'artilleryMax') {
+            campaign.upgrades.artilleryMax += 2;
+            campaign.upgrades.reserveMax += 1;
+          } else {
+            campaign.upgrades[k] = (campaign.upgrades[k] || 0) + 1;
+          }
+          if (window.CIC.Campaign && window.CIC.Campaign.addIntermissionLog) {
+            const invLabels = { firepower: '火力強化', sensors: 'センサー・索敵網強化', cicSpeed: 'CIC処理速度強化', logistics: '兵站・回復力強化', artilleryMax: '砲弾＆予備隊増強' };
+            window.CIC.Campaign.addIntermissionLog(campaign, `🏗️ 【設備投資】${invLabels[k] || k} を実施（-${cost} Cr／残予算 ${campaign.budget} Cr）`);
+          }
+          if (window.CIC.Audio) window.CIC.Audio.cashRegister();
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：福利厚生
+      const welBtn = e.target.closest('[data-welfare]');
+      if (welBtn && !welBtn.disabled) {
+        const cost = parseInt(welBtn.dataset.cost, 10);
+        const k = welBtn.dataset.welfare;
+        if (campaign.budget >= cost && !campaign.welfareUsed[k]) {
+          campaign.budget -= cost;
+          campaign.welfareUsed[k] = true;
+          const allActive = campaign.roster.fieldOfficers.concat(campaign.roster.hqOfficers);
+          const isFem = (o) => window.CIC.Personnel && window.CIC.Personnel.isFemaleOfficer ? window.CIC.Personnel.isFemaleOfficer(o) : false;
+          const isFieldGrade = (o) => o.rank === '少佐' || o.rank === '中佐' || o.rank === '大佐';
+          if (k === 'meal') {
+            allActive.forEach(o => { o.trust = Math.min(100, o.trust + 8); });
+          } else if (k === 'roof') {
+            campaign.roster.fieldOfficers.forEach(o => { o.trust = Math.min(100, o.trust + 13); });
+          } else if (k === 'coffee') {
+            campaign.roster.hqOfficers.forEach(o => { o.trust = Math.min(100, o.trust + 13); });
+          } else if (k === 'junior') {
+            allActive.filter(o => !isFieldGrade(o) || (o.age || 32) <= 35).forEach(o => { o.trust = Math.min(100, o.trust + 14); });
+          } else if (k === 'senior') {
+            allActive.filter(o => isFieldGrade(o) || (o.age || 32) >= 38).forEach(o => { o.trust = Math.min(100, o.trust + 14); });
+          } else if (k === 'women') {
+            allActive.filter(isFem).forEach(o => { o.trust = Math.min(100, o.trust + 16); });
+          }
+          if (window.CIC.Campaign && window.CIC.Campaign.addIntermissionLog) {
+            const welLabels = { meal: '特上レーション・全員懇親会', roof: '前線兵舎の修繕＆危険手当', coffee: 'CIC執務環境＆高級コーヒー導入', junior: '若手・尉官向け特別手当', senior: '佐官・ベテラン幹部懇親会', women: '女性将校向け衛生・休憩設備改善' };
+            window.CIC.Campaign.addIntermissionLog(campaign, `🍽️ 【福利厚生】「${welLabels[k] || k}」を実施（-${cost} Cr／残予算 ${campaign.budget} Cr）`);
+          }
+          campaign.recentWelfareKeys = campaign.recentWelfareKeys || [];
+          if (!campaign.recentWelfareKeys.includes(k)) campaign.recentWelfareKeys.push(k);
+          if (window.CIC.Audio) window.CIC.Audio.cashRegister();
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：中隊枠拡張（6→7→8）
+      const expBtn = e.target.closest('#btnExpandSlot');
+      if (expBtn && !expBtn.disabled) {
+        if (campaign.budget >= 260 && window.CIC.Campaign.expandFieldSlot(campaign)) {
+          campaign.budget -= 260;
+          if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+          if (window.CIC.Audio) window.CIC.Audio.cashRegister();
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：中隊の兵科換装
+      const applyClsBtn = e.target.closest('[data-applyclass]');
+      if (applyClsBtn && !applyClsBtn.disabled) {
+        const oid = applyClsBtn.dataset.applyclass;
+        const sel = document.querySelector(`.unit-class-select[data-swapunit="${oid}"]`);
+        if (sel && campaign.budget >= 50 && window.CIC.Campaign.changeUnitClass(campaign, oid, sel.value)) {
+          campaign.budget -= 50;
+          if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+          if (window.CIC.Audio) window.CIC.Audio.cashRegister();
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：兵科Tier開発
+      const devBtn = e.target.closest('[data-devclass]');
+      if (devBtn && !devBtn.disabled) {
+        if (window.CIC.Campaign.developUnitTier(campaign, devBtn.dataset.devclass)) {
+          if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+          if (window.CIC.Audio) window.CIC.Audio.cashRegister();
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：昇進
+      const proBtn = e.target.closest('[data-promote]');
+      if (proBtn && !proBtn.disabled) {
+        const res = window.CIC.Campaign.promoteOfficer(campaign, proBtn.dataset.promote);
+        if (res && res.ok) {
+          if (window.CIC.Audio) window.CIC.Audio.approve();
+          const perkTxt = res.target.roleType === 'hq' ? '★参謀長格（偽無線+15%・決裁猶予+12秒）' : '★前線エース（HP/火力/好機+15%・隊列安定）';
+          const jealTxt = res.jealousNames && res.jealousNames.length > 0
+            ? ` ／ ⚠️ 嫉妬した野心家（${res.jealousNames.join('・')}）の士気が低下！`
+            : '';
+          campaign.lastPoliticalBanner = `🎖️ 【昇進発令】${res.target.rank} ${res.target.name} が昇進し、${perkTxt} を解放しました！${jealTxt}`;
+          renderIntermission();
+        }
+        return;
+      }
+
+      // インターミッション：配置転換スワップ
+      const swapBtn = e.target.closest('[data-swap]');
+      if (swapBtn) {
+        const id = swapBtn.dataset.swap;
+        if (!swapSelectedId) {
+          swapSelectedId = id;
+        } else if (swapSelectedId === id) {
+          swapSelectedId = null;
+        } else {
+          window.CIC.Campaign.swapOfficers(campaign, swapSelectedId, id);
+          swapSelectedId = null;
+          if (window.CIC.Audio) window.CIC.Audio.click();
+        }
+        renderIntermission();
+        return;
+      }
+
+      // インターミッション：人材プールシャッフル（開発・編成テスト用）
+      const shufBtn = e.target.closest('#btnShufflePool');
+      if (shufBtn && campaign && campaign.roster && Array.isArray(campaign.roster.pool)) {
+        const pool = campaign.roster.pool;
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        renderIntermission();
+        return;
+      }
+
+      // インターミッション：人材プール採用
+      const recBtn = e.target.closest('[data-recruit]');
+      if (recBtn) {
+        const sel = document.getElementById('recruitTargetSelect');
+        if (sel && window.CIC.Campaign.recruitFromPool(campaign, recBtn.dataset.recruit, sel.value)) {
+          if (window.CIC.Audio) window.CIC.Audio.approve();
+          renderIntermission();
+        } else if (campaign && campaign.lastLockReason) {
+          if (window.CIC.Audio) window.CIC.Audio.warn();
+          alert(campaign.lastLockReason);
+        }
+        return;
+      }
+
+      const decBtn = e.target.closest('[data-dec]');
+      if (decBtn) {
+        sim.resolveDecision(parseInt(decBtn.dataset.dec, 10), decBtn.dataset.act);
+        renderDecisions();
+        renderTopMetrics();
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-dom]');
+      if (delBtn && !delBtn.disabled) {
+        sim.setDelegation(delBtn.dataset.dom, delBtn.dataset.mode);
+        renderHqPanel();
+        renderLogs(true);
+        return;
+      }
+
+      const uAct = e.target.closest('[data-uact]');
+      if (uAct) {
+        e.stopPropagation();
+        const uid = uAct.dataset.uid;
+        if (uAct.dataset.uact === 'sitrep') sim.issueSitrep(uid);
+        if (uAct.dataset.uact === 'reconfirm') sim.issueReconfirm(uid);
+        if (uAct.dataset.uact === 'pastlog') sim.issuePastLogCheck(uid);
+        renderTopMetrics();
+        return;
+      }
+
+      const offTrigger = e.target.closest('[data-off]');
+      if (offTrigger && offTrigger.dataset.off) {
+        e.stopPropagation();
+        openEnmaModal(offTrigger.dataset.off);
+        return;
+      }
+
+      const unitCard = e.target.closest('.unit-card');
+      if (unitCard) {
+        sim.state.selectedUnitId = unitCard.dataset.unit;
+        renderUnitDock();
+        renderLogs(true);
+        renderTopMetrics();
+      }
+    });
+
+    // 閻魔帳モーダル操作
+    els.enmaTagPicker.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-tag]');
+      if (!chip || !currentEnmaOfficer) return;
+      const tid = chip.dataset.tag;
+      const def = window.CIC.Personnel.NOTE_TAGS.find(t => t.id === tid);
+      const idx = currentEnmaOfficer.notes.tags.indexOf(tid);
+      if (idx >= 0) {
+        currentEnmaOfficer.notes.tags.splice(idx, 1);
+        chip.classList.remove('selected');
+        chip.style.background = '';
+      } else {
+        currentEnmaOfficer.notes.tags.push(tid);
+        chip.classList.add('selected');
+        if (def) chip.style.background = def.color;
+      }
+    });
+
+    els.enmaStars.addEventListener('click', (e) => {
+      const st = e.target.closest('[data-star]');
+      if (!st) return;
+      tempRating = parseInt(st.dataset.star, 10);
+      updateStarDisplay();
+    });
+
+    els.btnSaveEnma.addEventListener('click', () => {
+      if (currentEnmaOfficer) {
+        currentEnmaOfficer.notes.rating = tempRating;
+        currentEnmaOfficer.notes.memo = els.enmaMemo.value;
+        if (window.CIC.Storage) window.CIC.Storage.syncOfficerNoteToShared(currentEnmaOfficer);
+        if (campaign && window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+      }
+      closeEnmaModal();
+      if (sim) renderAllUI();
+      if (!els.intermissionOverlay.classList.contains('hidden')) renderIntermission();
+      if (!els.galleryOverlay.classList.contains('hidden')) renderGallery();
+    });
+
+    els.btnCloseEnma.addEventListener('click', closeEnmaModal);
+
+    // AARリプレイ操作
+    els.aarSlider.addEventListener('input', () => drawAarFrame(parseInt(els.aarSlider.value, 10)));
+    document.querySelectorAll('[data-aarmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-aarmode]').forEach(b => b.classList.remove('active-mode'));
+        btn.classList.add('active-mode');
+        aarViewMode = btn.dataset.aarmode;
+        drawAarFrame(parseInt(els.aarSlider.value, 10));
+      });
+    });
+    els.aarEventList.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-aartime]');
+      if (!card) return;
+      const t = parseFloat(card.dataset.aartime);
+      let bestIdx = 0;
+      let minD = Infinity;
+      sim.state.snapshots.forEach((sn, i) => {
+        const d = Math.abs(sn.time - t);
+        if (d < minD) { minD = d; bestIdx = i; }
+      });
+      els.aarSlider.value = bestIdx;
+      drawAarFrame(bestIdx);
+    });
+  }
+
+  function loop(ts) {
+    if (!lastFrame) lastFrame = ts;
+    const dt = Math.min(0.1, (ts - lastFrame) / 1000);
+    lastFrame = ts;
+
+    if (sim) {
+      const wasFinished = sim.state.finished;
+      try {
+        sim.update(dt);
+      } catch (err) {
+        console.error('[CIC sim.update error]', err);
+      }
+      // sim側から割り込みポップアップが積まれていれば自動で時間停止して表示（今後の全ステージイベント拡張用）
+      if (sim.state.pendingPopup && els.tacticalPopupOverlay && els.tacticalPopupOverlay.classList.contains('hidden') && !sim.state.finished) {
+        const pop = sim.state.pendingPopup;
+        sim.state.pendingPopup = null;
+        const pages = Array.isArray(pop) ? pop : [pop];
+        openTacticalPopup(pages, () => {
+          if (sim && !sim.state.finished) sim.state.paused = false;
+        });
+      }
+      if (!wasFinished && sim.state.finished) {
+        showAarOverlay();
+      }
+      window.CIC.Render.drawTacticalMap(els.canvas, sim, { mode: 'cic', hoverPos: hoverPos });
+
+      uiAccum += dt;
+      if (uiAccum >= 0.25) {
+        uiAccum = 0;
+        renderTopMetrics();
+        renderDecisions();
+        renderLogs(false);
+        renderUnitDock();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  bindEvents();
+  showTitleScreen();
+  requestAnimationFrame(loop);
+})();

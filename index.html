@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="観測バイアス・偽無線・政治介入・隠し性格7軸の部下たちを「閻魔帳」で見抜き、旅団CICを指揮する現代戦情報司令室シミュレーション『TACTICAL COMMAND: CIC』。" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta property="og:title" content="TACTICAL COMMAND: CIC — 現代戦・情報司令室シミュレーション" />
+  <meta property="og:description" content="報告は嘘をつく。部下の隠し性格は一生非公開。誤報・偽無線・ご子息のコネ乱入を乗り切る中間管理職CICシミュレーション。ブラウザ即プレイ！" />
+  <meta property="og:image" content="./og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TACTICAL COMMAND: CIC — 現代戦・情報司令室シミュレーション" />
+  <meta name="twitter:description" content="観測バイアス・偽無線・政治介入・閻魔帳プロファイリングが交錯する現代戦CICシミュレーション。ビルド不要でブラウザ即プレイ！" />
+  <meta name="twitter:image" content="./og-image.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1120'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2338bdf8' stroke-width='2.5' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2338bdf8' stroke-width='2' opacity='0.75'/%3E%3Cline x1='32' y1='8' x2='32' y2='56' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cline x1='8' y1='32' x2='56' y2='32' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cpath d='M32 32 L50 18 A24 24 0 0 1 56 32 Z' fill='%2322c55e' opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%234ade80'/%3E%3Ccircle cx='44' cy='22' r='3' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <title>TACTICAL COMMAND: CIC — 現代戦・情報司令室シミュレーション</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 狭い画面向けPC推奨バナー -->
+  <div id="mobileNotice" class="mobile-notice">
+    <span>💻 PCブラウザ（横幅1280px以上）でのプレイを推奨します。右クリックで部隊移動、名前クリックで「閻魔帳」が開きます。</span>
+    <button class="btn btn-xs" id="btnCloseMobileNotice">✕</button>
+  </div>
+  <!-- 上部バー -->
+  <header class="topbar">
+    <div class="brand">TACTICAL COMMAND: CIC <span id="uiDiffBadge" class="diff-badge normal">NORMAL</span></div>
+    <div class="top-metrics">
+      <div class="metric-pill">作戦時間: <strong id="uiTime">00:00 / 06:00</strong></div>
+      <div class="metric-pill">CIC耐久: <strong id="uiHqHp">100%</strong> (護衛Lv.<strong id="uiHqGuard">2</strong>)</div>
+      <div class="metric-pill warn">民間人被害: <strong id="uiCivDmg">0%</strong></div>
+      <div class="metric-pill" title="現場の申告撃破数（戦果の盛りを含む）／上層部の事前想定規模">申告撃破: <strong id="uiRepKills">0</strong> / 想定:<strong id="uiExpEnemies">20</strong></div>
+      <div class="metric-pill">残砲弾: <strong id="uiAmmo">6</strong> / 予備隊: <strong id="uiReserve">2</strong></div>
+    </div>
+    <div class="top-controls">
+      <button class="btn primary" id="btnPause">開始 (Space)</button>
+      <button class="btn" id="btnSpeed">1x</button>
+      <button class="btn" id="btnHelp">❓操作・ルール</button>
+      <button class="btn" id="btnDebugLog">📋作戦記録</button>
+      <button class="btn" id="btnTitle">🏠タイトル</button>
+      <button class="btn" id="btnBgm">🎵BGM ON</button>
+      <button class="btn" id="btnMute">🔊SE ON</button>
+      <input type="range" id="volSlider" min="0" max="100" value="65" title="マスター音量調整" style="width:54px;accent-color:#38bdf8;cursor:pointer;" />
+      <button class="btn warn" id="btnRetreat" title="損切り撤退して答え合わせAARへ進む">損切り撤退</button>
+    </div>
+  </header>
+
+  <!-- 3ペインメイン -->
+  <main class="workspace">
+    <!-- 左ペイン：決裁トレイ＋本部スタッフ＆委任 -->
+    <section class="panel" id="panelLeft">
+      <div class="panel-header">
+        <span>決裁待ちトレイ</span>
+        <span id="uiDecCount" style="color:#fbbf24;">0件</span>
+      </div>
+      <div class="left-scroll" id="decisionList">
+        <div style="color:#64748b;font-size:11px;padding:8px;">現在、司令官の決裁待ち案件はありません。</div>
+      </div>
+      <div class="hq-section">
+        <div style="font-size:11px;font-weight:bold;color:#38bdf8;margin-bottom:5px;display:flex;justify-content:space-between;">
+          <span id="uiHqPanelTitle">本部スタッフ（4名）＆委任権限</span>
+          <span style="font-size:9.5px;color:#f87171;">※統制は不可逆</span>
+        </div>
+        <div id="hqList"></div>
+      </div>
+    </section>
+
+    <!-- 中央ペイン：CIC作戦盤 Canvas -->
+    <section class="panel" id="panelCenter">
+      <div class="panel-header">
+        <span id="uiStageTitle">作戦盤：第1作戦（実戦演習）</span>
+        <span id="uiStagePremise" style="font-size:10.5px;color:#94a3b8;">上層部事前情報：「敵先遣隊が接近中」</span>
+      </div>
+      <div class="center-wrap">
+        <canvas id="tacticalCanvas" width="800" height="520"></canvas>
+      </div>
+      <div class="queue-bar">
+        <span id="uiQueueText" style="min-width:220px;color:#bae6fd;">司令官処理キュー：待機中</span>
+        <div class="queue-progress-bg"><div class="queue-progress-fill" id="uiQueueFill"></div></div>
+        <span id="uiQueueLen" style="color:#fbbf24;">待機: 0件</span>
+      </div>
+      <div class="action-toolbar">
+        <span style="font-size:11px;color:#94a3b8;">司令部アセット:</span>
+        <button class="btn danger" id="btnArtillery">🎯砲撃支援</button>
+        <button class="btn primary" id="btnRecon">📡偵察集中</button>
+        <button class="btn" id="btnEccm">🔐暗号切替(ECCM)</button>
+        <button class="btn warn" id="btnReserve">🛡予備隊投入</button>
+        <span style="margin-left:auto;font-size:11px;color:#94a3b8;" id="uiSelectedHint">部隊選択中: 第1戦車中隊</span>
+        <button class="btn" id="btnMoveAdvance">進軍先指定</button>
+        <button class="btn" id="btnMoveDefend">防御先指定</button>
+        <button class="btn" id="btnMoveRetreat">後退先指定</button>
+      </div>
+    </section>
+
+    <!-- 右ペイン：通信ログ（参謀要約 / 生ログ垂れ流し / 部隊別） -->
+    <section class="panel" id="panelRight">
+      <div class="panel-header">
+        <span>通信ログ（クリックで閻魔帳）</span>
+        <span style="font-size:10px;color:#22c55e;">LIVE</span>
+      </div>
+      <div class="log-tabs">
+        <button class="log-tab active" data-tab="all">全ログ(垂流)</button>
+        <button class="log-tab" data-tab="summary">参謀要約のみ</button>
+        <button class="log-tab" data-tab="unit">選択部隊</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </section>
+  </main>
+
+  <!-- 下部ドック：現場6部隊 -->
+  <footer class="bottom-dock" id="unitDock"></footer>
+
+  <!-- タイトル画面（前作『TACTICAL COMMAND』準拠デザイン） -->
+  <div class="overlay" id="titleOverlay" style="z-index: 130;">
+    <div class="title-screen-card">
+      <div class="title-hero">
+        <div class="title-eyebrow">C4ISR COMBAT INFORMATION CENTER SIMULATION</div>
+        <h1 class="title-logo">TACTICAL COMMAND: CIC</h1>
+        <p class="title-sub">不完全な情報・組織の軋轢・人間観察で戦場を制する現代戦司令室シミュレーション</p>
+        <div class="title-hi-score" id="titleHiScore"></div>
+      </div>
+
+      <div class="title-diff-bar">
+        <span style="font-size:11.5px;color:#94a3b8;font-weight:bold;">難易度選択：</span>
+        <button class="diff-opt active" data-diff="normal" id="btnDiffNormal">⚔️ NORMAL<small>本格CIC指揮（1.25x／民間被害100%・半数壊滅で解任／低能力参謀の誤誘導あり）</small></button>
+        <button class="diff-opt" data-diff="easy" id="btnDiffEasy">🍿 EASY<small>観戦・エンジョイ（1.00x／能力上限70／全委任放置でもクリア可）</small></button>
+        <button class="diff-opt locked" data-diff="hard" id="btnDiffHard" disabled>🔒 HARD（1回クリアで解放）<small>地獄の中間管理職（1.50x／ご子息最終戦まで居座り・強内通者OP5まで強制参戦・劣悪予算削減）</small></button>
+      </div>
+
+      <div class="title-menu-buttons">
+        <button class="title-menu-btn primary" id="btnTitleNew">
+          <span class="tm-icon">▶</span>
+          <span class="tm-text"><strong>NEW GAME</strong><small>全6作戦キャンペーンを第1作戦（実戦演習）から新規開始</small></span>
+        </button>
+        <button class="title-menu-btn" id="btnTitleLoad">
+          <span class="tm-icon">📂</span>
+          <span class="tm-text"><strong>LOAD GAME</strong><small id="titleSaveInfo">セーブデータから再開</small></span>
+        </button>
+        <button class="title-menu-btn gold" id="btnTitleRanking">
+          <span class="tm-icon">🏆</span>
+          <span class="tm-text"><strong>RANKING</strong><small>歴代CIC司令官 総合スコアランキング（アーケードボード）</small></span>
+        </button>
+        <button class="title-menu-btn" id="btnTitleGallery">
+          <span class="tm-icon">📓</span>
+          <span class="tm-text"><strong>GALLERY &amp; 閻魔帳</strong><small>人員一覧・履歴書・全周回共有プロファイリングメモ</small></span>
+        </button>
+      </div>
+
+      <div class="title-footer-meta">
+        <span><strong>TACTICAL COMMAND: CIC</strong> v1.0.0</span>
+        <button class="btn" id="btnTitleHelp">📖 操作・ルールガイド</button>
+        <button class="btn" id="btnExportSave" title="進行データ・共有閻魔帳・ランキングをJSONファイルへ保存">💾 バックアップ保存</button>
+        <button class="btn" id="btnImportSave" title="保存したJSONファイルからセーブ＆閻魔帳を復元">📂 バックアップ復元</button>
+        <input type="file" id="importSaveInput" accept=".json,application/json" style="display:none;" />
+        <span>推奨環境：PCブラウザ（音が出ます / BGM・SE個別切替可）</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- アーケード風 総合スコアランキングモーダル -->
+  <div class="overlay hidden" id="rankingOverlay" style="z-index: 155;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;">🏆 HIGH SCORE RANKING — 歴代CIC司令官ボード <small style="font-size:11px;color:#94a3b8;font-weight:400;">（※ローカル保存）</small></h2>
+        <button class="btn primary" id="btnCloseRanking">← 戻る</button>
+      </div>
+      <div class="arcade-board">
+        <div class="arcade-header-glow">★ TACTICAL COMMAND: CIC — HALL OF FAME ★</div>
+        <table class="arcade-table">
+          <thead>
+            <tr>
+              <th>RANK</th>
+              <th>CALLSIGN</th>
+              <th>DIFF</th>
+              <th>TOTAL SCORE</th>
+              <th>GRAND TITLE ＆ 能力</th>
+              <th>WINS</th>
+              <th>誤射</th>
+              <th>DATE</th>
+            </tr>
+          </thead>
+          <tbody id="rankingTableBody"></tbody>
+        </table>
+        <div class="arcade-footer-note">
+          総合スコア ＝ (作戦計 ＋ 勝利 ＋ 誤射0 ＋ 民間0賞 ＋ 情報/育成 ＋ 防諜 ＋ 上層部評価/エンゲージメント/人事査定) × 難易度補正
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ギャラリー画面（人員一覧＆共有閻魔帳） -->
+  <div class="overlay hidden" id="galleryOverlay" style="z-index: 140;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <h2 style="margin-bottom:2px;">📓 ギャラリー — 人員一覧 ＆ 共有閻魔帳</h2>
+          <div style="font-size:11.5px;color:#94a3b8;">ここで記録した付箋・評価・メモは全周回（ニューゲーム含む）で共有されます。キャラをクリックして編集できます。</div>
+        </div>
+        <button class="btn primary" id="btnCloseGallery">タイトルへ戻る</button>
+      </div>
+      <div class="im-tabs">
+        <button class="im-tab active" data-gtab="core">初期主要メンバー（10名）</button>
+        <button class="im-tab" data-gtab="pool">予備人材プール</button>
+        <button class="im-tab" data-gtab="noted">閻魔帳にメモ済み</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+  </div>
+
+  <!-- ブリーフィングモーダル（起動時・作戦開始前） -->
+  <div class="overlay hidden" id="briefingOverlay">
+    <div class="modal">
+      <h2 id="briefTitle">TACTICAL COMMAND: CIC — 第1作戦ブリーフィング</h2>
+      <p id="briefSummary" style="line-height:1.6;color:#cbd5e1;">
+        あなたは旅団CIC（戦闘指揮所）の司令官です。
+      </p>
+      <div class="brief-comm-box">
+        <div class="brief-comm-head">📡 作戦開始前 通信ブリーフィング（CIC・前線連絡）</div>
+        <div id="briefDialogues"></div>
+      </div>
+      <div style="background:#102338;border-left:4px solid #38bdf8;padding:10px;border-radius:4px;margin:10px 0;font-size:12px;line-height:1.6;">
+        <strong>■ 作戦目標：</strong><span id="briefGoal">規定時間、旅団CIC司令部とアリア市街地を防衛せよ。</span><br>
+        <strong>■ 上層部の事前情報：</strong><span id="briefPremise">推定情報</span><br>
+        <strong>■ 操作・補給の基本：</strong>
+        <ul style="margin:4px 0 0 18px;padding:0;">
+          <li><strong>移動：</strong>部隊をクリック選択 → マップ上の移動先セクターを<strong>右クリック</strong>で即移動！（HQへ戻すと<strong>自動回復＆弾薬補給</strong>）</li>
+          <li><strong>補給・回復：</strong>①旅団CIC司令部（左端）へ後退させて自動回復・補給、②決裁トレイの「緊急補給」承認、③予備隊投入による現地補強。</li>
+          <li><strong>帯域と委任：</strong>命令・決裁には処理時間がかかるため、本部4名への<strong>委任</strong>と<strong>参謀要約タブ</strong>の活用が必須。「統制」への切替は作戦中戻せません。</li>
+          <li><strong>閻魔帳：</strong>部下の隠し性格は一生非公開。名前クリックで<strong>「閻魔帳」</strong>に付箋メモを残そう！</li>
+        </ul>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="btn primary" id="btnStartOp" style="padding:8px 18px;font-size:13px;">CIC指揮を開始する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 戦術一時停止ポップアップ（OP-01開始時チュートリアル ＆ 今後の緊急イベント割り込み兼用） -->
+  <div class="overlay tactical-popup-overlay hidden" id="tacticalPopupOverlay" style="z-index: 175;">
+    <div class="modal tactical-popup-card" id="tacticalPopupCard">
+      <div class="tactical-popup-top">
+        <span class="tactical-popup-badge" id="tacticalPopupBadge">⏸ 戦術ポーズ中 — CICガイド</span>
+        <span class="tactical-popup-step" id="tacticalPopupStep">1 / 3</span>
+      </div>
+      <h2 id="tacticalPopupTitle" style="margin:6px 0 10px;font-size:17px;">まずは作戦盤と部隊の動かし方</h2>
+      <div class="tactical-popup-speaker" id="tacticalPopupSpeakerRow">
+        <div id="tacticalPopupPortrait"></div>
+        <div class="tactical-popup-speech">
+          <div class="tactical-popup-speaker-name" id="tacticalPopupSpeakerName">作戦参謀 桐生 悟</div>
+          <div class="tactical-popup-quote" id="tacticalPopupQuote"></div>
+        </div>
+      </div>
+      <div class="tactical-popup-body" id="tacticalPopupBody"></div>
+      <div class="tactical-popup-footer">
+        <button class="btn" id="btnPopupSkip">スキップして開始</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="btnPopupPrev" style="display:none;">← 戻る</button>
+          <button class="btn primary" id="btnPopupNext" style="padding:7px 18px;font-size:13px;">次へ →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 操作・ルールガイドモーダル（初見1分で分かる簡易マニュアル） -->
+  <div class="overlay hidden" id="helpOverlay" style="z-index: 165;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="margin:0;">📖 CIC 簡易マニュアル（1分でわかる司令室ガイド）</h2>
+        <button class="btn primary" id="btnCloseHelp">閉じる</button>
+      </div>
+      <div class="im-grid-2" style="gap:10px;margin-bottom:10px;">
+        <div style="background:#0c1c2e;border:1px solid #1e3a57;border-radius:6px;padding:10px;">
+          <h3 style="margin-top:0;color:#38bdf8;">🚀 まず覚える3つの操作</h3>
+          <ol style="font-size:12px;line-height:1.65;color:#cbd5e1;padding-left:18px;margin:4px 0;">
+            <li><strong>部隊移動：</strong>下部ドックまたは作戦盤で部隊をクリック → 移動先セクターを<strong>右クリック</strong>（左端のHQへ戻すとHP・弾薬が急速回復）。</li>
+            <li><strong>決裁と偽無線対策：</strong>左上の決裁トレイで「承認／却下／裏取り」。敵のなりすまし<strong>偽無線</strong>を見抜いたら<strong>「🎯偽無線断定」</strong>で逆探知カウンター！（※本物を誤認すると信頼激減）</li>
+            <li><strong>閻魔帳＆権限切替：</strong>怪しい言動をしたら<strong>名前をクリック</strong>して付箋メモ。ヤバい参謀は左下で<strong>「統制」</strong>に切替（作戦中不可逆）＆次戦インターミッションで配置転換！</li>
+          </ol>
+        </div>
+        <div style="background:#0c1c2e;border:1px solid #1e3a57;border-radius:6px;padding:10px;">
+          <h3 style="margin-top:0;color:#facc15;">⚔️ 難易度 EASY vs NORMAL</h3>
+          <ul style="font-size:12px;line-height:1.65;color:#cbd5e1;padding-left:18px;margin:4px 0;">
+            <li><strong>🍿 EASY（観戦・エンジョイ）：</strong>全委任で眺めていてもクリアでき、部下たちの掛け合い・コント・閻魔帳推理を気軽に楽しめます。</li>
+            <li><strong>⚔️ NORMAL（本格CIC指揮）：</strong><strong>民間人被害100%</strong>または<strong>味方半数以上壊滅</strong>で司令官更迭（敗北）！ さらに低分析の作戦参謀は偽情報に釣られて防衛線に穴を開けるため、人事と手動介入が必須になります。</li>
+            <li><strong>💡 適材適所のコツ：</strong><strong>即断型</strong>は前線で高速展開（本部だと早とちり）、<strong>熟考型</strong>は本部で偽無線看破に最強（前線だと準備中に撃たれて危険）！</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin:6px 0 4px;">🗺️ 作戦盤アイコン凡例（マップ上の状態バッジ）</h3>
+      <div class="manual-icon-grid">
+        <div><strong>⏳ 準備中</strong>：低反射（熟考・反応遅れ）で発進待機中（この間は被弾増！）</div>
+        <div><strong>⚡ 即応</strong>：高反射の即応ブースト中（移動速度UP・被弾軽減）</div>
+        <div><strong>🎯 準備完</strong>：熟考型の準備完了バフ中（攻撃・防御が微増）</div>
+        <div><strong>💢 激怒/乱</strong>：誤射激怒中・または即断型の隊列乱れ発生</div>
+        <div><strong>⚠️ 孤立</strong>：補給線が切断されたセクターに滞在中（弾薬枯渇注意）</div>
+        <div><strong>GHOST?</strong>：最終報告から時間が経ち位置情報が古い状態</div>
+      </div>
+
+      <h3 style="margin:10px 0 4px;">🛡️ 兵科の役割（最大8部隊・インターミッションで換装＆開発可能）</h3>
+      <table class="career-table">
+        <thead><tr><th>兵科</th><th>特性・運用ポイント</th></tr></thead>
+        <tbody>
+          <tr><td>🛡️ 主力戦車 / ⚙️ 機械化歩兵</td><td>前線の主軸。戦車は最高火力・重装甲だが弾＆燃料大消費・森林減速（OP-04注意）。機械化は万能。</td></tr>
+          <tr><td>🪖 歩兵 / 👁️ 偵察 / ⚡ 機動・防空</td><td>軽武装で<strong>高継戦（弾薬消費0.60〜0.85x）</strong>。歩兵は森林・市街で被弾-30%/火力+20%、偵察は自動高精度索敵、機動・防空は浸透/軽装甲へ特効+35%。</td></tr>
+          <tr><td>💥 自走砲</td><td><strong>超長射程（Tierで360→410→460）</strong>で自動援護。高地配置で射程・火力+15%（燃料大消費）。</td></tr>
+          <tr><td>📡 レーダー車 / 📦 兵站補給車</td><td>支援車両。レーダー車は周辺ゴースト除去＆裏取り、補給車は孤立前線でも現地回復＆弾薬補給！</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 作戦記録（完全目隠し通信ログ／?debug=1時は開発ログ切替可）モーダル -->
+  <div class="overlay hidden" id="debugOverlay" style="z-index: 200;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 id="debugModalTitle">📋 戦線通信ログ（完全目隠し版）</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn primary" id="btnCopyDebug">📋 戦線通信ログをコピー</button>
+          <button class="btn" id="btnCloseDebug">閉じる</button>
+        </div>
+      </div>
+      <div id="debugCopyStatus" style="font-size:11px;color:#4ade80;margin-bottom:6px;min-height:16px;"></div>
+      <textarea id="debugTextArea" readonly style="width:100%;height:420px;background:#040a11;color:#86efac;border:1px solid #1e3a57;border-radius:4px;padding:8px;font-family:monospace;font-size:11.5px;line-height:1.45;"></textarea>
+    </div>
+  </div>
+
+  <!-- 閻魔帳モーダル（人事履歴＋プレイヤー自作プロファイリング） -->
+  <div class="overlay hidden" id="enmaOverlay" style="z-index: 150;">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="enmaTitle">閻魔帳（人事ファイル＆プロファイリング）</h2>
+        <button class="btn" id="btnCloseEnma">閉じる</button>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px;">
+        <div id="enmaPortrait"></div>
+        <div id="enmaHeaderInfo" style="font-size:12px;color:#bae6fd;line-height:1.6;"></div>
+      </div>
+
+      <h3>前任地上官コメント（建前）＆経歴</h3>
+      <div id="enmaBossComment" style="background:#08121f;padding:8px;border-radius:4px;font-size:12px;color:#fde68a;line-height:1.5;"></div>
+      <table class="career-table">
+        <thead><tr><th>年度</th><th>所属区分</th><th>人事査定</th><th>表彰</th><th>懲戒</th></tr></thead>
+        <tbody id="enmaCareerBody"></tbody>
+      </table>
+
+      <h3>あなたの閻魔帳（付箋タグはログ・部隊バーに即時反映）</h3>
+      <div class="tag-picker" id="enmaTagPicker"></div>
+      <div style="margin:8px 0;font-size:12px;">
+        あなたの仮評価：
+        <span id="enmaStars" style="cursor:pointer;font-size:16px;color:#facc15;letter-spacing:3px;">☆☆☆☆☆</span>
+      </div>
+      <textarea class="enma-memo" id="enmaMemo" placeholder="例：士官学校首席だが実戦でパニックになり過大報告する。砲撃要請は必ず裏取りすること！"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+        <button class="btn primary" id="btnSaveEnma">閻魔帳を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 答え合わせAAR＆リプレイオーバーレイ -->
+  <div class="overlay hidden" id="aarOverlay">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2>作戦終了 — 答え合わせAAR ＆ 真実リプレイ</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="btnAarDebug">📋 戦線通信ログをコピー</button>
+          <button class="btn primary" id="btnToIntermission">📋 人事査定・インターミッションへ →</button>
+          <button class="btn warn" id="btnToEnding" style="display:none;">🏆 キャンペーン通算エンディングへ →</button>
+          <button class="btn" id="btnRestart" title="キャンペーンをOP-01から初期化してやり直します">OP-01からやり直す</button>
+        </div>
+      </div>
+
+      <div class="title-banner" id="aarBanner"></div>
+
+      <div class="aar-grid">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="display:flex;gap:5px;">
+              <button class="btn active-mode" data-aarmode="overlay">重ね合わせ比較</button>
+              <button class="btn" data-aarmode="truth">神の視点（真実）</button>
+              <button class="btn" data-aarmode="cic">CIC視点（幻）</button>
+            </div>
+            <span id="aarReplayTime" style="font-size:12px;color:#38bdf8;font-weight:bold;">00:00</span>
+          </div>
+          <canvas id="aarCanvas" width="800" height="520" style="width:100%;border:1px solid #2b4e73;border-radius:4px;"></canvas>
+          <input type="range" id="aarSlider" min="0" max="0" value="0" style="width:100%;margin-top:6px;" />
+        </div>
+
+        <div style="display:flex;flex-direction:column;max-height:430px;">
+          <h3 style="margin-top:0;">戦場の真実ハイライト（クリックでその瞬間へジャンプ）</h3>
+          <div id="aarEventList" style="overflow-y:auto;flex:1;padding-right:4px;"></div>
+          <div style="margin-top:8px;padding:8px;background:#08121f;border:1px solid #1e3a57;border-radius:4px;font-size:11px;color:#94a3b8;">
+            ※部下の隠しパラメータ数値は非公開です。このAARの事実から、各指揮官の本性を閻魔帳で推理してください！
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 作戦後・人事査定（評価S/A/B/C/D）オーバーレイ -->
+  <div class="overlay hidden" id="appraisalOverlay" style="z-index: 125;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h2 style="margin:0;">📋 作戦後 人事査定・評価（司令官査定）</h2>
+          <div style="font-size:11.5px;color:#94a3b8;">アドバイザーの助言を参考に各部下へ査定（S〜D）を付けてください。支給予算は上層部評価％が掛け算されます！</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn" id="btnCopyAppraisalDebug" style="display:none;">🛠️ 相互査定ログ</button>
+          <button class="btn primary" id="btnConfirmAppraisal" style="padding:8px 16px;font-size:13px;">査定を確定してインターミッションへ →</button>
+        </div>
+      </div>
+      <div id="appraisalAdvisorBar" class="appraisal-advisor-bar"></div>
+      <div id="appraisalSummaryBar" class="appraisal-summary-bar"></div>
+      <div id="appraisalList" class="appraisal-list"></div>
+    </div>
+  </div>
+
+  <!-- インターミッションオーバーレイ（予算・陳情・投資・福利厚生・昇進・配置転換・採用） -->
+  <div class="overlay hidden" id="intermissionOverlay" style="z-index: 120;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin-bottom:2px;">旅団司令部 インターミッション（次期作戦準備）</h2>
+          <div style="font-size:11.5px;color:#94a3b8;">予算配分・組織サーベイ確認・福利厚生・兵器開発・昇進＆配置転換を行い、次期作戦へ備えよ</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:11px;text-align:right;">
+            <div>大本営発表 戦況優勢度: <strong id="imPropPct" style="color:#38bdf8;">74%</strong>（？）</div>
+            <div class="adv-bar-bg"><div class="adv-bar-fill" id="imPropFill" style="width:74%;"></div></div>
+          </div>
+          <div class="metric-pill" style="font-size:12px;">🏛️ 上層部評価: <strong id="imHqFavor" style="color:#a78bfa;">65</strong></div>
+          <div class="metric-pill" style="font-size:13px;">保有予算: <strong id="imBudget" style="color:#facc15;">0</strong> Cr</div>
+          <button class="btn primary" id="btnNextStage" style="padding:8px 16px;font-size:13px;">第2作戦（本番）へ出撃 →</button>
+        </div>
+      </div>
+
+      <div id="imPoliticalBanner" style="display:none;background:#2b1525;border:1px solid #f43f5e;border-left:4px solid #f43f5e;padding:8px 12px;border-radius:4px;margin:8px 0;font-size:12px;color:#fecdd3;font-weight:bold;"></div>
+
+      <div class="im-tabs">
+        <button class="im-tab active" data-imtab="budget">💰 陳情・設備投資</button>
+        <button class="im-tab" data-imtab="survey">📊 組織サーベイ・福利厚生</button>
+        <button class="im-tab" data-imtab="units">🛠️ 兵器開発・兵科換装(最大8隊)</button>
+        <button class="im-tab" data-imtab="roster">🎖️ 昇進・配置転換（現場⇄本部）</button>
+        <button class="im-tab" data-imtab="recruit">📁 人材プール採用（履歴書）</button>
+      </div>
+
+      <div id="imTabContent" style="min-height:390px;"></div>
+    </div>
+  </div>
+
+  <!-- キャンペーン通算エンディング画面（OP-06完走後） -->
+  <div class="overlay hidden" id="endingOverlay" style="z-index: 145;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+        <h2 style="margin:0;">🏆 TACTICAL COMMAND: CIC — キャンペーン通算総括</h2>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn warn" id="btnCopyShareResult">📋 戦績・称号をコピー</button>
+          <button class="btn primary" id="btnEndToTitle">🏠 タイトルへ戻る（閻魔帳は共有保存済）</button>
+        </div>
+      </div>
+      <div id="endingShareStatus" style="font-size:11.5px;color:#4ade80;min-height:16px;margin-bottom:4px;"></div>
+      <div id="endingBody"></div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/portraits.js"></script>
+  <script src="js/personnel.js"></script>
+  <script src="js/campaign.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
