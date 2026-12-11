@@ -187,19 +187,25 @@ window.CIC = window.CIC || {};
     }
   }
 
-  function openRankingModal(highlightId) {
-    if (!els.rankingOverlay || !els.rankingTableBody || !window.CIC.Storage) return;
-    const list = window.CIC.Storage.getRankings();
-    els.rankingTableBody.innerHTML = list.slice(0, 10).map((r, idx) => {
+  let rankingTab = 'online';
+  let lastRankingHighlightId = null;
+
+  function renderRankingRows(list, highlightId, isOnline) {
+    if (!els.rankingTableBody) return;
+    if (!list || list.length === 0) {
+      els.rankingTableBody.innerHTML = `<tr><td colspan="8" style="color:#94a3b8;padding:18px;">${isOnline ? 'オンライン番付にまだ記録がありません。あなたが最初の司令官になろう！' : 'ローカル記録がまだありません。'}</td></tr>`;
+      return;
+    }
+    els.rankingTableBody.innerHTML = list.slice(0, 20).map((r, idx) => {
       const num = idx + 1;
       const medal = num === 1 ? 'rank-gold' : (num === 2 ? 'rank-silver' : (num === 3 ? 'rank-bronze' : ''));
       const rankTxt = num === 1 ? '1ST' : (num === 2 ? '2ND' : (num === 3 ? '3RD' : `${num}TH`));
-      const isNew = highlightId && r.id === highlightId;
+      const isNew = (highlightId && r.id === highlightId) || (isOnline && r.isSelf);
       const diffCls = (r.difficulty || 'NORMAL').toLowerCase();
       return `
         <tr class="${medal} ${isNew ? 'arcade-highlight' : ''}">
           <td>${rankTxt}</td>
-          <td>${r.callsign}${isNew ? '<span class="arc-new">NEW!</span>' : ''}</td>
+          <td>${r.callsign || 'COMMANDER'}${isNew ? `<span class="arc-new">${isOnline && r.isSelf ? 'YOU' : 'NEW!'}</span>` : ''}</td>
           <td><span class="diff-badge ${diffCls}" style="margin:0;">${r.difficulty || 'NORMAL'}</span></td>
           <td><strong>${(r.score || 0).toLocaleString()}</strong></td>
           <td style="text-align:left;font-family:inherit;">${r.grandTitle || '—'}${r.statsText ? `<br><small style="color:#7dd3fc;font-family:monospace;">${r.statsText}</small>` : ''}</td>
@@ -209,7 +215,51 @@ window.CIC = window.CIC || {};
         </tr>
       `;
     }).join('');
+  }
+
+  async function refreshRankingView(highlightId) {
+    if (highlightId !== undefined) lastRankingHighlightId = highlightId;
+    const btnOn = document.getElementById('btnRankTabOnline');
+    const btnLo = document.getElementById('btnRankTabLocal');
+    const stBar = document.getElementById('rankingStatusBar');
+    const hint = document.getElementById('rankingModeHint');
+    const onlineMod = window.CIC.Online;
+    const onlineReady = onlineMod && onlineMod.isRankingEnabled();
+
+    if (rankingTab === 'online' && !onlineReady) {
+      rankingTab = 'local';
+    }
+    if (btnOn) btnOn.classList.toggle('primary', rankingTab === 'online');
+    if (btnLo) btnLo.classList.toggle('primary', rankingTab === 'local');
+
+    if (rankingTab === 'local') {
+      if (hint) hint.textContent = onlineReady ? '（※ローカル保存記録）' : '（※ローカル保存／オンラインAPI未設定）';
+      if (stBar) stBar.textContent = onlineReady ? 'このブラウザに保存されたローカル司令官ランキングを表示しています。' : '※ オンライン番付は docs/ONLINE_SETUP.md の手順でGAS URLを設定すると有効化されます。';
+      const list = window.CIC.Storage ? window.CIC.Storage.getRankings() : [];
+      renderRankingRows(list, lastRankingHighlightId, false);
+      return;
+    }
+
+    if (hint) hint.textContent = '（※オンライン司令官番付）';
+    if (stBar) stBar.textContent = '🌐 オンライン司令官番付を取得中……';
+    const res = await onlineMod.fetchRanking(20);
+    if (res && res.ok) {
+      const total = res.stats && res.stats.totalPlays ? res.stats.totalPlays : res.items.length;
+      if (stBar) stBar.textContent = `🌐 オンライン番付 TOP20（全登録 ${total} 件）`;
+      renderRankingRows(res.items, null, true);
+    } else {
+      if (stBar) stBar.textContent = '⚠️ オンライン番付の取得に失敗したため、ローカル記録を表示しています。';
+      const list = window.CIC.Storage ? window.CIC.Storage.getRankings() : [];
+      renderRankingRows(list, lastRankingHighlightId, false);
+    }
+  }
+
+  function openRankingModal(highlightId) {
+    if (!els.rankingOverlay || !els.rankingTableBody || !window.CIC.Storage) return;
+    const onlineReady = window.CIC.Online && window.CIC.Online.isRankingEnabled();
+    rankingTab = onlineReady ? 'online' : 'local';
     els.rankingOverlay.classList.remove('hidden');
+    refreshRankingView(highlightId || null);
   }
 
   function openGallery() {
@@ -262,6 +312,9 @@ window.CIC = window.CIC || {};
     if (window.CIC.Storage) {
       window.CIC.Storage.applySharedEnmaToRoster(campaign.roster, true);
       window.CIC.Storage.saveCampaign(campaign);
+    }
+    if (window.CIC.Online) {
+      window.CIC.Online.trackEvent('game_start', { difficulty: selectedDifficulty });
     }
     els.titleOverlay.classList.add('hidden');
     startCurrentStage();
@@ -651,6 +704,15 @@ window.CIC = window.CIC || {};
     const ev = sim.computeAarEvaluation();
     const stage = sim.state.stage;
     const resLabel = sim.state.result === 'victory' ? '作戦成功（防衛達成）' : (sim.state.result === 'retreat' ? '損切り撤退' : '作戦失敗（CIC陥落）');
+    if (window.CIC.Online) {
+      const evName = sim.state.result === 'victory' ? 'stage_clear' : 'stage_fail';
+      window.CIC.Online.trackEvent(evName, {
+        stage_code: stage.code,
+        rank: ev.rank,
+        score: ev.totalScore,
+        difficulty: (campaign && campaign.difficulty) || 'normal'
+      });
+    }
 
     // 次ステージがあれば「インターミッションへ進む」、OP-06（最終作戦）終了時は「通算エンディングへ」を表示
     const hasNext = campaign.stageIndex < window.CIC.Campaign.STAGES.length - 1;
@@ -1160,6 +1222,16 @@ window.CIC = window.CIC || {};
     }
     const justUnlockedHard = !wasHardUnlocked;
     const finalSummary = window.CIC.Campaign.calculateCampaignFinalScore(campaign);
+    if (window.CIC.Online) {
+      window.CIC.Online.trackEvent('ending_reached', {
+        difficulty: (campaign && campaign.difficulty) || 'normal',
+        final_score: finalSummary.finalScore,
+        wins: finalSummary.wins,
+        grand_title: finalSummary.grandTitle
+      });
+    }
+    const endingRunId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const savedCallsign = (window.CIC.Online && window.CIC.Online.getSavedCallsign()) || 'COMMANDER';
     const wins = finalSummary.wins;
     const totalFF = finalSummary.totalFF;
     const totalCivDmg = finalSummary.totalCivDmg || 0;
@@ -1267,9 +1339,16 @@ window.CIC = window.CIC || {};
           <small style="color:#94a3b8;font-weight:normal;">(作戦計 ${finalSummary.stageScoreSum.toLocaleString()} + 勝利 ${finalSummary.winBonus.toLocaleString()} + 誤射 ${fmtSign(finalSummary.noFfBonus)}${finalSummary.noCivBonus ? ` + 民間0賞 ${finalSummary.noCivBonus.toLocaleString()}` : ''} + 情報/育成 ${(finalSummary.intelBonus + finalSummary.growthBonus).toLocaleString()}${finalSummary.moleBonus ? ` + 防諜 ${finalSummary.moleBonus.toLocaleString()}` : ''} + 組織/人事 ${fmtSign(finalSummary.hqFavorBonus + finalSummary.engagementBonus + finalSummary.hrBonus)}) × 難易度(${finalSummary.diffLabel || 'NORMAL'} ${(finalSummary.diffMult || 1.25).toFixed(2)}x)</small>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="COMMANDER" placeholder="ACE-01" />
+          <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="${savedCallsign}" placeholder="ACE-01" />
           <button class="btn primary" id="btnRegisterRanking" style="padding:7px 14px;font-size:12px;">🏆 ランキングへ登録</button>
         </div>
+      </div>
+      <div style="margin:10px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #dc2626;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:260px;font-size:11.5px;color:#cbd5e1;line-height:1.6;">
+          <div style="color:#fca5a5;font-weight:bold;margin-bottom:2px;">📜 歴史の余韻 — 150年前の分岐点</div>
+          <div>${finalSummary.worldlineNote || ''}</div>
+        </div>
+        <a id="linkSisterEnding" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);padding:7px 12px;font-size:11.5px;white-space:nowrap;">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
       </div>
       <h3>全6作戦 戦歴一覧</h3>
       <table class="career-table">
@@ -1282,16 +1361,42 @@ window.CIC = window.CIC || {};
 
     const btnReg = document.getElementById('btnRegisterRanking');
     if (btnReg) {
-      btnReg.addEventListener('click', () => {
+      btnReg.addEventListener('click', async () => {
         const inp = document.getElementById('inputCicCallsign');
         const name = inp ? inp.value.trim() : 'COMMANDER';
         if (window.CIC.Storage) {
+          btnReg.disabled = true;
+          btnReg.textContent = '送信中...';
           const res = window.CIC.Storage.addRankingEntry(name, finalSummary);
           if (window.CIC.Audio) window.CIC.Audio.victoryFanfare();
+          let onlineMsg = '';
+          let onlineOk = false;
+          if (window.CIC.Online && window.CIC.Online.isRankingEnabled()) {
+            const onRes = await window.CIC.Online.submitScore(res.entry, endingRunId);
+            if (onRes && onRes.ok) {
+              onlineOk = true;
+              onlineMsg = onRes.rankPosition ? ` ／ 🌐 オンライン番付 第${onRes.rankPosition}位（全${onRes.totalPlays || '?'}件）！` : ' ／ 🌐 オンライン番付へ登録完了！';
+            } else {
+              onlineMsg = '（※オンライン送信失敗・ローカル保存済み）';
+            }
+          }
+          if (window.CIC.Online) {
+            window.CIC.Online.trackEvent('ranking_submit', {
+              online: onlineOk,
+              score: res.entry.score,
+              difficulty: res.entry.difficulty
+            });
+          }
           const box = document.getElementById('endingRankEntryBox');
-          if (box) box.innerHTML = `<div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${res.entry.callsign}」（${res.entry.score.toLocaleString()} pt）をランキングへ登録しました！</div>`;
+          if (box) box.innerHTML = `<div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${res.entry.callsign}」（${res.entry.score.toLocaleString()} pt）をランキングへ登録しました！${onlineMsg}</div>`;
           openRankingModal(res.entry.id);
         }
+      });
+    }
+    const linkSisterEnd = document.getElementById('linkSisterEnding');
+    if (linkSisterEnd) {
+      linkSisterEnd.addEventListener('click', () => {
+        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { source: 'ending' });
       });
     }
 
@@ -1654,6 +1759,35 @@ window.CIC = window.CIC || {};
       els.btnCloseRanking.addEventListener('click', () => {
         if (window.CIC.Audio) window.CIC.Audio.click();
         els.rankingOverlay.classList.add('hidden');
+      });
+    }
+    const btnRankOnline = document.getElementById('btnRankTabOnline');
+    const btnRankLocal = document.getElementById('btnRankTabLocal');
+    const btnRankRefresh = document.getElementById('btnRefreshOnlineRank');
+    if (btnRankOnline) {
+      btnRankOnline.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        rankingTab = 'online';
+        refreshRankingView();
+      });
+    }
+    if (btnRankLocal) {
+      btnRankLocal.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        rankingTab = 'local';
+        refreshRankingView();
+      });
+    }
+    if (btnRankRefresh) {
+      btnRankRefresh.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        refreshRankingView();
+      });
+    }
+    const linkSisterTitle = document.getElementById('linkSisterTitle');
+    if (linkSisterTitle) {
+      linkSisterTitle.addEventListener('click', () => {
+        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { source: 'title' });
       });
     }
     if (els.btnTitleHelp) {
@@ -2409,6 +2543,7 @@ window.CIC = window.CIC || {};
     requestAnimationFrame(loop);
   }
 
+  if (window.CIC.Online) window.CIC.Online.initAnalytics();
   bindEvents();
   showTitleScreen();
   requestAnimationFrame(loop);

@@ -150,10 +150,11 @@
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND: CIC</strong> v1.0.0</span>
+        <span><strong>TACTICAL COMMAND: CIC</strong> v1.1.0</span>
         <button class="btn" id="btnTitleHelp">📖 操作・ルールガイド</button>
         <button class="btn" id="btnExportSave" title="進行データ・共有閻魔帳・ランキングをJSONファイルへ保存">💾 バックアップ保存</button>
         <button class="btn" id="btnImportSave" title="保存したJSONファイルからセーブ＆閻魔帳を復元">📂 バックアップ復元</button>
+        <a class="btn" id="linkSisterTitle" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
         <input type="file" id="importSaveInput" accept=".json,application/json" style="display:none;" />
         <span>推奨環境：PCブラウザ（音が出ます / BGM・SE個別切替可）</span>
       </div>
@@ -163,10 +164,16 @@
   <!-- アーケード風 総合スコアランキングモーダル -->
   <div class="overlay hidden" id="rankingOverlay" style="z-index: 155;">
     <div class="modal wide">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 style="margin:0;">🏆 HIGH SCORE RANKING — 歴代CIC司令官ボード <small style="font-size:11px;color:#94a3b8;font-weight:400;">（※ローカル保存）</small></h2>
-        <button class="btn primary" id="btnCloseRanking">← 戻る</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+        <h2 style="margin:0;">🏆 HIGH SCORE RANKING — 歴代CIC司令官ボード <small id="rankingModeHint" style="font-size:11px;color:#94a3b8;font-weight:400;">（※オンライン＆ローカル）</small></h2>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn primary" id="btnRankTabOnline">🌐 オンライン番付</button>
+          <button class="btn" id="btnRankTabLocal">💻 ローカル記録</button>
+          <button class="btn" id="btnRefreshOnlineRank" title="オンライン番付を再取得">🔄 更新</button>
+          <button class="btn" id="btnCloseRanking">← 戻る</button>
+        </div>
       </div>
+      <div id="rankingStatusBar" style="font-size:11.5px;color:#94a3b8;margin-bottom:6px;min-height:16px;"></div>
       <div class="arcade-board">
         <div class="arcade-header-glow">★ TACTICAL COMMAND: CIC — HALL OF FAME ★</div>
         <table class="arcade-table">
@@ -469,6 +476,7 @@
 
   <script src="js/audio.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/online.js"></script>
   <script src="js/portraits.js"></script>
   <script src="js/personnel.js"></script>
   <script src="js/campaign.js"></script>

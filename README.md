@@ -1,4 +1,4 @@
-# TACTICAL COMMAND: CIC (v1.0.0)
+# TACTICAL COMMAND: CIC (v1.1.0)
 
 **不完全な情報・組織の軋轢・人間観察で戦場を制する現代戦・情報司令室シミュレーション**
 
@@ -52,11 +52,15 @@
 - `style.css` — スタイルシート
 - `og-image.jpg` — OGP / サムネイル画像
 - `js/` — ゲームロジック一式（外部ライブラリ依存なし・Vanilla JS）
-  - `audio.js` / `campaign.js` / `main.js` / `personnel.js` / `portraits.js` / `render.js` / `sim.js` / `storage.js`
+  - `audio.js` / `campaign.js` / `main.js` / `online.js` / `personnel.js` / `portraits.js` / `render.js` / `sim.js` / `storage.js`
 
 ---
 
 ## 📝 リリースノート
+
+### v1.1.0
+- 世界観テキスト・掛け合い拡充（高度個人主義・ポピュリズム社会の歴史的背景、上層部電話・幕末IF雑談・エンディング余韻＆姉妹作リンク追加）
+- Google Analytics 4（GA4）計測＆オンライン司令官番付（GAS連携）モジュール追加（`js/online.js`）
 
 ### v1.0.0
 - 初回正式リリース（全6作戦キャンペーン、3難易度、共有閻魔帳、JSONバックアップ、アーケード風ハイスコアランキング、Web Audio BGM/SE、表情差分ポートレート実装）
