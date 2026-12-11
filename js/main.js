@@ -2,6 +2,16 @@
 window.CIC = window.CIC || {};
 
 (function () {
+  // HTML特殊文字のエスケープ（オンライン番付・閻魔帳メモ等のXSS対策）
+  function escapeHtml(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   let campaign = null;
   let sim = null;
   let logTab = 'all';
@@ -158,7 +168,7 @@ window.CIC = window.CIC || {};
     if (els.titleHiScore && window.CIC.Storage) {
       const topRank = window.CIC.Storage.getRankings()[0];
       if (topRank) {
-        els.titleHiScore.innerHTML = `HI-SCORE &nbsp; <span>${topRank.score.toLocaleString()}</span> &nbsp; <small style="color:#94a3b8;">BY ${topRank.callsign}</small>`;
+        els.titleHiScore.innerHTML = `HI-SCORE &nbsp; <span>${Number(topRank.score || 0).toLocaleString()}</span> &nbsp; <small style="color:#94a3b8;">BY ${escapeHtml(topRank.callsign)}</small>`;
         els.titleHiScore.style.display = 'inline-block';
       } else {
         els.titleHiScore.style.display = 'none';
@@ -201,17 +211,18 @@ window.CIC = window.CIC || {};
       const medal = num === 1 ? 'rank-gold' : (num === 2 ? 'rank-silver' : (num === 3 ? 'rank-bronze' : ''));
       const rankTxt = num === 1 ? '1ST' : (num === 2 ? '2ND' : (num === 3 ? '3RD' : `${num}TH`));
       const isNew = (highlightId && r.id === highlightId) || (isOnline && r.isSelf);
-      const diffCls = (r.difficulty || 'NORMAL').toLowerCase();
+      const rawDiff = String(r.difficulty || 'NORMAL').toUpperCase();
+      const diffCls = (rawDiff === 'EASY' || rawDiff === 'HARD') ? rawDiff.toLowerCase() : 'normal';
       return `
         <tr class="${medal} ${isNew ? 'arcade-highlight' : ''}">
           <td>${rankTxt}</td>
-          <td>${r.callsign || 'COMMANDER'}${isNew ? `<span class="arc-new">${isOnline && r.isSelf ? 'YOU' : 'NEW!'}</span>` : ''}</td>
-          <td><span class="diff-badge ${diffCls}" style="margin:0;">${r.difficulty || 'NORMAL'}</span></td>
-          <td><strong>${(r.score || 0).toLocaleString()}</strong></td>
-          <td style="text-align:left;font-family:inherit;">${r.grandTitle || '—'}${r.statsText ? `<br><small style="color:#7dd3fc;font-family:monospace;">${r.statsText}</small>` : ''}</td>
-          <td>${r.wins || 0}/6</td>
-          <td style="color:${(r.ff || 0) > 0 ? '#f87171' : '#4ade80'};">${r.ff || 0}</td>
-          <td>${r.date || '—'}</td>
+          <td>${escapeHtml(r.callsign || 'COMMANDER')}${isNew ? `<span class="arc-new">${isOnline && r.isSelf ? 'YOU' : 'NEW!'}</span>` : ''}</td>
+          <td><span class="diff-badge ${diffCls}" style="margin:0;">${escapeHtml(r.difficulty || 'NORMAL')}</span></td>
+          <td><strong>${Number(r.score || 0).toLocaleString()}</strong></td>
+          <td style="text-align:left;font-family:inherit;">${escapeHtml(r.grandTitle || '—')}${r.statsText ? `<br><small style="color:#7dd3fc;font-family:monospace;">${escapeHtml(r.statsText)}</small>` : ''}</td>
+          <td>${Number(r.wins) || 0}/6</td>
+          <td style="color:${(Number(r.ff) || 0) > 0 ? '#f87171' : '#4ade80'};">${Number(r.ff) || 0}</td>
+          <td>${escapeHtml(r.date || '—')}</td>
         </tr>
       `;
     }).join('');
@@ -299,7 +310,7 @@ window.CIC = window.CIC || {};
             </div>
           </div>
           <div style="font-size:10.5px;color:#fde68a;margin-bottom:4px;">${o.bio.bossComment}</div>
-          ${o.notes.memo ? `<div style="font-size:11px;color:#e2e8f0;background:#08121f;padding:4px 6px;border-radius:3px;">📓 ${o.notes.memo}</div>` : '<div style="font-size:10px;color:#64748b;">クリックして閻魔帳を編集</div>'}
+          ${o.notes.memo ? `<div style="font-size:11px;color:#e2e8f0;background:#08121f;padding:4px 6px;border-radius:3px;">📓 ${escapeHtml(o.notes.memo)}</div>` : '<div style="font-size:10px;color:#64748b;">クリックして閻魔帳を編集</div>'}
         </div>
       `;
     }).join('');
@@ -1281,7 +1292,7 @@ window.CIC = window.CIC || {};
         ${getPortrait(o, 36)}
         <div style="flex:1;min-width:0;">
           <div style="font-weight:bold;color:#fff;">${o.slotLabel} — ${o.rank} ${o.name}${renderTagBadges(o)}</div>
-          <div style="font-size:10.5px;color:#cbd5e1;">${o.notes.memo ? `📓 ${o.notes.memo}` : '<span style="color:#64748b;">(閻魔帳メモなし)</span>'}</div>
+          <div style="font-size:10.5px;color:#cbd5e1;">${o.notes.memo ? `📓 ${escapeHtml(o.notes.memo)}` : '<span style="color:#64748b;">(閻魔帳メモなし)</span>'}</div>
         </div>
       </div>
     `).join('');
@@ -1339,7 +1350,7 @@ window.CIC = window.CIC || {};
           <small style="color:#94a3b8;font-weight:normal;">(作戦計 ${finalSummary.stageScoreSum.toLocaleString()} + 勝利 ${finalSummary.winBonus.toLocaleString()} + 誤射 ${fmtSign(finalSummary.noFfBonus)}${finalSummary.noCivBonus ? ` + 民間0賞 ${finalSummary.noCivBonus.toLocaleString()}` : ''} + 情報/育成 ${(finalSummary.intelBonus + finalSummary.growthBonus).toLocaleString()}${finalSummary.moleBonus ? ` + 防諜 ${finalSummary.moleBonus.toLocaleString()}` : ''} + 組織/人事 ${fmtSign(finalSummary.hqFavorBonus + finalSummary.engagementBonus + finalSummary.hrBonus)}) × 難易度(${finalSummary.diffLabel || 'NORMAL'} ${(finalSummary.diffMult || 1.25).toFixed(2)}x)</small>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="${savedCallsign}" placeholder="ACE-01" />
+          <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="${escapeHtml(savedCallsign)}" placeholder="ACE-01" />
           <button class="btn primary" id="btnRegisterRanking" style="padding:7px 14px;font-size:12px;">🏆 ランキングへ登録</button>
         </div>
       </div>
@@ -1388,7 +1399,7 @@ window.CIC = window.CIC || {};
             });
           }
           const box = document.getElementById('endingRankEntryBox');
-          if (box) box.innerHTML = `<div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${res.entry.callsign}」（${res.entry.score.toLocaleString()} pt）をランキングへ登録しました！${onlineMsg}</div>`;
+          if (box) box.innerHTML = `<div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${escapeHtml(res.entry.callsign)}」（${Number(res.entry.score || 0).toLocaleString()} pt）をランキングへ登録しました！${escapeHtml(onlineMsg)}</div>`;
           openRankingModal(res.entry.id);
         }
       });
