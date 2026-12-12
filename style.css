@@ -1172,3 +1172,109 @@ textarea.enma-memo {
 }
 .survey-voice-card.good { border-left-color: #22c55e; }
 .survey-voice-card.danger { border-left-color: #ef4444; }
+
+
+/* ==================== HARDクリア特典：機密歴史アーカイブ ==================== */
+.archive-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #334155;
+}
+.archive-tab-btn {
+  background: #0f172a;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.archive-tab-btn:hover {
+  border-color: #ef4444;
+  color: #fecaca;
+}
+.archive-tab-btn.active {
+  background: rgba(153, 27, 27, 0.45);
+  border-color: #ef4444;
+  color: #fff;
+  font-weight: bold;
+}
+.archive-body {
+  background: #070d18;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 16px 20px;
+  max-height: 62vh;
+  overflow-y: auto;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+.archive-body h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: #f8fafc;
+  border-left: 4px solid #dc2626;
+  padding-left: 10px;
+}
+.archive-body h3 {
+  margin: 14px 0 6px;
+  font-size: 13.5px;
+  color: #7dd3fc;
+}
+.archive-body p {
+  margin: 6px 0;
+}
+.archive-body ul, .archive-body ol {
+  margin: 6px 0 10px 18px;
+  padding: 0;
+}
+.archive-body li {
+  margin-bottom: 4px;
+}
+.archive-stamp {
+  display: inline-block;
+  border: 2px solid #ef4444;
+  color: #f87171;
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  padding: 2px 10px;
+  margin-bottom: 10px;
+  background: rgba(153, 27, 27, 0.18);
+}
+.archive-kanzaki-note {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: rgba(127, 29, 29, 0.24);
+  border: 1px dashed #ef4444;
+  border-left: 4px solid #ef4444;
+  border-radius: 4px;
+  color: #fecaca;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.archive-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 11.5px;
+}
+.archive-table th, .archive-table td {
+  border: 1px solid #334155;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.archive-table th {
+  background: #111c30;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+.archive-table td {
+  background: rgba(15, 23, 42, 0.65);
+}

@@ -14,7 +14,9 @@ window.CIC.Online = (() => {
     // 本作の公開URL
     GAME_URL: 'https://mor826.github.io/tactical-command-cic/',
     // 姉妹作（1840年・分岐前の歴史）URL
-    SISTER_GAME_URL: 'https://mor826.github.io/taisei_ringi/'
+    SISTER_GAME_URL: 'https://mor826.github.io/taisei_ringi/',
+    // 姉妹作（分岐B［JPN］：ドイツ流・現代戦TD）URL
+    SISTER_TD_URL: 'https://mor826.github.io/tactical-command-td/'
   };
 
   const STORAGE_CALLSIGN_KEY = 'cic_online_callsign_v1';

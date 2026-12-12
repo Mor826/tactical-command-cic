@@ -160,6 +160,8 @@ window.CIC = window.CIC || {};
     els.galleryOverlay.classList.add('hidden');
     els.endingOverlay.classList.add('hidden');
     if (els.rankingOverlay) els.rankingOverlay.classList.add('hidden');
+    const archOv = document.getElementById('archiveOverlay');
+    if (archOv) archOv.classList.add('hidden');
     els.titleOverlay.classList.remove('hidden');
 
     if (window.CIC.Audio) window.CIC.Audio.setBgmMode('BRIEFING');
@@ -185,6 +187,25 @@ window.CIC = window.CIC || {};
       btnDiffHard.innerHTML = hardUnlocked
         ? `🔥 HARD<small>地獄の中間管理職（1.50x／ご子息最終戦まで居座り・強内通者OP5まで強制参戦・劣悪予算削減）</small>`
         : `🔒 HARD（1回クリアで解放）<small>地獄の中間管理職（1.50x／ご子息最終戦まで居座り・強内通者OP5まで強制参戦・劣悪予算削減）</small>`;
+    }
+
+    // HARDクリア特典：機密歴史アーカイブボタン状態更新（HARDクリアまたは ?debug=1 で解放）
+    const btnTitleArchive = document.getElementById('btnTitleArchive');
+    const archiveUnlocked = isDebugUrl || (window.CIC.Storage && window.CIC.Storage.isArchiveUnlocked && window.CIC.Storage.isArchiveUnlocked());
+    if (btnTitleArchive) {
+      btnTitleArchive.disabled = !archiveUnlocked;
+      btnTitleArchive.style.opacity = archiveUnlocked ? '1' : '0.65';
+      if (archiveUnlocked) {
+        btnTitleArchive.textContent = '📂 機密アーカイブ（世界線設定集）';
+        btnTitleArchive.style.borderColor = '#ef4444';
+        btnTitleArchive.style.color = '#fecaca';
+        btnTitleArchive.style.background = 'rgba(153,27,27,0.32)';
+      } else {
+        btnTitleArchive.textContent = '🔒 ？？？（HARDクリアで解放）';
+        btnTitleArchive.style.borderColor = '#991b1b';
+        btnTitleArchive.style.color = '#fca5a5';
+        btnTitleArchive.style.background = '';
+      }
     }
 
     const saved = window.CIC.Storage ? window.CIC.Storage.loadCampaign() : null;
@@ -271,6 +292,36 @@ window.CIC = window.CIC || {};
     rankingTab = onlineReady ? 'online' : 'local';
     els.rankingOverlay.classList.remove('hidden');
     refreshRankingView(highlightId || null);
+  }
+
+  let currentArchiveTab = 'ch0';
+  function renderArchiveContent(tabId) {
+    if (!window.CIC.Archive) return;
+    const chapters = window.CIC.Archive.CHAPTERS || [];
+    const target = chapters.find(c => c.id === tabId) || chapters[0];
+    if (!target) return;
+    currentArchiveTab = target.id;
+    const tabsEl = document.getElementById('archiveTabs');
+    const bodyEl = document.getElementById('archiveBody');
+    const noteEl = document.getElementById('archiveEditionNote');
+    if (noteEl) noteEl.textContent = window.CIC.Archive.EDITION_NOTE || '';
+    if (tabsEl) {
+      tabsEl.innerHTML = chapters.map(ch =>
+        `<button class="archive-tab-btn ${ch.id === currentArchiveTab ? 'active' : ''}" data-archtab="${ch.id}">${ch.tab}</button>`
+      ).join('');
+    }
+    if (bodyEl) {
+      bodyEl.innerHTML = `<h2>${target.title}</h2>${target.html}`;
+      bodyEl.scrollTop = 0;
+    }
+  }
+
+  function openArchiveModal(tabId) {
+    const ov = document.getElementById('archiveOverlay');
+    if (!ov || !window.CIC.Archive) return;
+    renderArchiveContent(tabId || currentArchiveTab || 'ch0');
+    ov.classList.remove('hidden');
+    if (window.CIC.Online) window.CIC.Online.trackEvent('archive_open', { chapter: currentArchiveTab });
   }
 
   function openGallery() {
@@ -1228,10 +1279,17 @@ window.CIC = window.CIC || {};
     }
     // キャンペーン完走でHARD（地獄の中間管理職・人狼モード）を解放！
     const wasHardUnlocked = window.CIC.Storage && window.CIC.Storage.isHardUnlocked ? window.CIC.Storage.isHardUnlocked() : true;
+    const wasArchiveUnlocked = window.CIC.Storage && window.CIC.Storage.isArchiveUnlocked ? window.CIC.Storage.isArchiveUnlocked() : false;
     if (window.CIC.Storage && window.CIC.Storage.unlockHardMode) {
       window.CIC.Storage.unlockHardMode();
     }
+    const isHardClear = campaign && campaign.difficulty === 'hard';
+    if (isHardClear && window.CIC.Storage && window.CIC.Storage.unlockArchive) {
+      window.CIC.Storage.unlockArchive();
+    }
     const justUnlockedHard = !wasHardUnlocked;
+    const justUnlockedArchive = isHardClear && !wasArchiveUnlocked;
+    const isArchiveAvailable = isHardClear || wasArchiveUnlocked;
     const finalSummary = window.CIC.Campaign.calculateCampaignFinalScore(campaign);
     if (window.CIC.Online) {
       window.CIC.Online.trackEvent('ending_reached', {
@@ -1299,6 +1357,7 @@ window.CIC = window.CIC || {};
 
     els.endingBody.innerHTML = `
       ${justUnlockedHard ? `<div style="background:linear-gradient(90deg,#581c87,#9f1239);border:1px solid #f472b6;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;">🔥 【新難易度解放】初回クリア達成！ タイトル画面で「HARD（地獄の中間管理職・人狼モード）」が選択可能になりました！</div>` : ''}
+      ${justUnlockedArchive ? `<div style="background:linear-gradient(90deg,#7f1d1d,#991b1b);border:1px solid #f87171;border-radius:6px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📂 【極秘アーカイブ解放】HARD完走達成！ 廃棄処分指定『独立市民連邦（CIC）機密歴史アーカイブ（全7章・PDF保存可）』が解放されました！</span><button class="btn" id="btnEndingOpenArchive" style="border-color:#fecaca;color:#fff;background:rgba(0,0,0,0.35);">📂 今すぐ読む</button></div>` : (isArchiveAvailable ? `<div style="margin-bottom:8px;text-align:right;"><button class="btn" id="btnEndingOpenArchive" style="border-color:#ef4444;color:#fecaca;background:rgba(153,27,27,0.3);">📂 機密アーカイブ（世界線設定集）を開く</button></div>` : '')}
       <div class="title-banner" style="margin-bottom:10px;">
         <div>
           <div style="font-size:12px;color:#93c5fd;">全6作戦 完走（勝利 ${wins}/6 ／ 真撃破 ${totalKills}隊・申告 ${totalClaimed}隊 ／ 誤射 ${totalFF}回 ／ 民間被害計 ${totalCivDmg}%）</div>
@@ -1359,7 +1418,10 @@ window.CIC = window.CIC || {};
           <div style="color:#fca5a5;font-weight:bold;margin-bottom:2px;">📜 歴史の余韻 — 150年前の分岐点</div>
           <div>${finalSummary.worldlineNote || ''}</div>
         </div>
-        <a id="linkSisterEnding" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);padding:7px 12px;font-size:11.5px;white-space:nowrap;">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <a id="linkSisterEnding" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);padding:6px 12px;font-size:11.5px;white-space:nowrap;">📜 分岐前［1840］：大政稟議 →</a>
+          <a id="linkSisterTdEnding" href="https://mor826.github.io/tactical-command-td/" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;border-color:#38bdf8;color:#bae6fd;background:rgba(14,116,144,0.28);padding:6px 12px;font-size:11.5px;white-space:nowrap;">🎖 分岐B［JPN］：TacticalCommand →</a>
+        </div>
       </div>
       <h3>全6作戦 戦歴一覧</h3>
       <table class="career-table">
@@ -1407,7 +1469,20 @@ window.CIC = window.CIC || {};
     const linkSisterEnd = document.getElementById('linkSisterEnding');
     if (linkSisterEnd) {
       linkSisterEnd.addEventListener('click', () => {
-        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { source: 'ending' });
+        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { target: 'taisei_ringi', source: 'ending' });
+      });
+    }
+    const linkSisterTdEnd = document.getElementById('linkSisterTdEnding');
+    if (linkSisterTdEnd) {
+      linkSisterTdEnd.addEventListener('click', () => {
+        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { target: 'td_jpn', source: 'ending' });
+      });
+    }
+    const btnEndArch = document.getElementById('btnEndingOpenArchive');
+    if (btnEndArch) {
+      btnEndArch.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        openArchiveModal('ch0');
       });
     }
 
@@ -1798,7 +1873,47 @@ window.CIC = window.CIC || {};
     const linkSisterTitle = document.getElementById('linkSisterTitle');
     if (linkSisterTitle) {
       linkSisterTitle.addEventListener('click', () => {
-        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { source: 'title' });
+        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { target: 'taisei_ringi', source: 'title' });
+      });
+    }
+    const linkSisterTdTitle = document.getElementById('linkSisterTdTitle');
+    if (linkSisterTdTitle) {
+      linkSisterTdTitle.addEventListener('click', () => {
+        if (window.CIC.Online) window.CIC.Online.trackEvent('worldline_link_click', { target: 'td_jpn', source: 'title' });
+      });
+    }
+    const btnTitleArchive = document.getElementById('btnTitleArchive');
+    if (btnTitleArchive) {
+      btnTitleArchive.addEventListener('click', () => {
+        if (btnTitleArchive.disabled) return;
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        openArchiveModal('ch0');
+      });
+    }
+    const btnCloseArchive = document.getElementById('btnCloseArchive');
+    if (btnCloseArchive) {
+      btnCloseArchive.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        const ov = document.getElementById('archiveOverlay');
+        if (ov) ov.classList.add('hidden');
+      });
+    }
+    const btnPrintArchivePdf = document.getElementById('btnPrintArchivePdf');
+    if (btnPrintArchivePdf) {
+      btnPrintArchivePdf.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        if (window.CIC.Archive && window.CIC.Archive.openPrintablePdf) {
+          window.CIC.Archive.openPrintablePdf();
+        }
+      });
+    }
+    const archiveTabsEl = document.getElementById('archiveTabs');
+    if (archiveTabsEl) {
+      archiveTabsEl.addEventListener('click', (e) => {
+        const tb = e.target.closest('[data-archtab]');
+        if (!tb) return;
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        renderArchiveContent(tb.dataset.archtab);
       });
     }
     if (els.btnTitleHelp) {
@@ -2123,6 +2238,7 @@ window.CIC = window.CIC || {};
         els.briefingOverlay.classList.contains('hidden') &&
         els.helpOverlay.classList.contains('hidden') &&
         (!els.rankingOverlay || els.rankingOverlay.classList.contains('hidden')) &&
+        (!document.getElementById('archiveOverlay') || document.getElementById('archiveOverlay').classList.contains('hidden')) &&
         (!els.appraisalOverlay || els.appraisalOverlay.classList.contains('hidden')) &&
         (!els.endingOverlay || els.endingOverlay.classList.contains('hidden')) &&
         (!els.tacticalPopupOverlay || els.tacticalPopupOverlay.classList.contains('hidden')) &&

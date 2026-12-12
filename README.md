@@ -1,4 +1,4 @@
-# TACTICAL COMMAND: CIC (v1.1.0)
+# TACTICAL COMMAND: CIC (v1.2.0)
 
 **不完全な情報・組織の軋轢・人間観察で戦場を制する現代戦・情報司令室シミュレーション**
 
@@ -52,11 +52,15 @@
 - `style.css` — スタイルシート
 - `og-image.jpg` — OGP / サムネイル画像
 - `js/` — ゲームロジック一式（外部ライブラリ依存なし・Vanilla JS）
-  - `audio.js` / `campaign.js` / `main.js` / `online.js` / `personnel.js` / `portraits.js` / `render.js` / `sim.js` / `storage.js`
+  - `archive.js` / `audio.js` / `campaign.js` / `main.js` / `online.js` / `personnel.js` / `portraits.js` / `render.js` / `sim.js` / `storage.js`
 
 ---
 
 ## 📝 リリースノート
+
+### v1.2.0
+- HARD難易度クリア特典：廃棄処分指定『独立市民連邦（CIC）機密歴史アーカイブ（全7章・PDF保存/印刷対応）』を追加
+- 同一ユニバースの姉妹作（分岐前［1840］：大政稟議 ／ 分岐B［JPN］：Tactical Command）への世界線リンクをタイトル・エンディング画面へ整備
 
 ### v1.1.0
 - 世界観テキスト・掛け合い拡充（高度個人主義・ポピュリズム社会の歴史的背景、上層部電話・幕末IF雑談・エンディング余韻＆姉妹作リンク追加）

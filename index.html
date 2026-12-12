@@ -150,13 +150,18 @@
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND: CIC</strong> v1.1.0</span>
+        <span><strong>TACTICAL COMMAND: CIC</strong> v1.2.0</span>
         <button class="btn" id="btnTitleHelp">📖 操作・ルールガイド</button>
+        <button class="btn" id="btnTitleArchive" disabled style="border-color:#991b1b;color:#fca5a5;opacity:0.65;" title="HARD難易度を完走すると、廃棄処分指定の機密歴史アーカイブが解放されます">🔒 ？？？（HARDクリアで解放）</button>
         <button class="btn" id="btnExportSave" title="進行データ・共有閻魔帳・ランキングをJSONファイルへ保存">💾 バックアップ保存</button>
         <button class="btn" id="btnImportSave" title="保存したJSONファイルからセーブ＆閻魔帳を復元">📂 バックアップ復元</button>
-        <a class="btn" id="linkSisterTitle" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
         <input type="file" id="importSaveInput" accept=".json,application/json" style="display:none;" />
         <span>推奨環境：PCブラウザ（音が出ます / BGM・SE個別切替可）</span>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.22);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#94a3b8;">
+        <span>🌐 同一ユニバースの姉妹作：</span>
+        <a class="btn" id="linkSisterTitle" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;padding:3px 10px;font-size:11.5px;border-color:#dc2626;color:#fca5a5;" title="すべての分岐点となる1840〜1870年の幕末官僚組織SLG『大政稟議』へ">📜 分岐前［1840］：大政稟議</a>
+        <a class="btn" id="linkSisterTdTitle" href="https://mor826.github.io/tactical-command-td/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;padding:3px 10px;font-size:11.5px;border-color:#38bdf8;color:#bae6fd;" title="プロイセン流の近代軍制・官僚国家へ分岐した150年後の戦場『TACTICAL COMMAND』へ">🎖 分岐B［JPN］：TacticalCommand</a>
       </div>
     </div>
   </div>
@@ -474,9 +479,28 @@
     </div>
   </div>
 
+  <!-- HARDクリア特典：独立市民連邦（CIC）機密歴史アーカイブモーダル -->
+  <div class="overlay hidden" id="archiveOverlay" style="z-index: 160;">
+    <div class="modal wide" style="max-width:920px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;color:#fca5a5;">📂 独立市民連邦（CIC）機密歴史アーカイブ <small style="font-size:11px;color:#f87171;font-weight:normal;">【廃棄処分指定・非公式電子保全】</small></h2>
+          <div id="archiveEditionNote" style="font-size:11px;color:#94a3b8;margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn" id="btnPrintArchivePdf" style="border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.35);">🖨 全7章をPDF保存 / 印刷</button>
+          <button class="btn primary" id="btnCloseArchive">✕ 閉じる</button>
+        </div>
+      </div>
+      <div id="archiveTabs" class="archive-tabs"></div>
+      <div id="archiveBody" class="archive-body"></div>
+    </div>
+  </div>
+
   <script src="js/audio.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/online.js"></script>
+  <script src="js/archive.js"></script>
   <script src="js/portraits.js"></script>
   <script src="js/personnel.js"></script>
   <script src="js/campaign.js"></script>

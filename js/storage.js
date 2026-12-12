@@ -6,6 +6,7 @@ window.CIC.Storage = (function () {
   const KEY_SAVE = 'tactical_command_cic_campaign_save_v1';
   const KEY_RANKING = 'tactical_command_cic_rankings_v1';
   const KEY_HARD_UNLOCKED = 'tactical_command_cic_hard_unlocked_v1';
+  const KEY_ARCHIVE_UNLOCKED = 'tactical_command_cic_archive_unlocked_v1';
 
   // アーケード風総合スコアランキングの初期ライバル記録（厳格化後のスコア帯に整合）
   const DEFAULT_RANKINGS = [
@@ -30,6 +31,22 @@ window.CIC.Storage = (function () {
   function unlockHardMode() {
     try {
       localStorage.setItem(KEY_HARD_UNLOCKED, '1');
+    } catch (e) { /* ignore */ }
+  }
+
+  function isArchiveUnlocked() {
+    try {
+      if (localStorage.getItem(KEY_ARCHIVE_UNLOCKED) === '1') return true;
+      const list = getRankings();
+      return list.some(r => !r.isDefault && String(r.difficulty || '').toUpperCase() === 'HARD');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function unlockArchive() {
+    try {
+      localStorage.setItem(KEY_ARCHIVE_UNLOCKED, '1');
     } catch (e) { /* ignore */ }
   }
 
@@ -200,7 +217,8 @@ window.CIC.Storage = (function () {
       enma: loadSharedEnma(),
       save: null,
       rankings: null,
-      hardUnlocked: isHardUnlocked()
+      hardUnlocked: isHardUnlocked(),
+      archiveUnlocked: isArchiveUnlocked()
     };
     try {
       const rawSave = localStorage.getItem(KEY_SAVE);
@@ -230,6 +248,9 @@ window.CIC.Storage = (function () {
       if (data.hardUnlocked) {
         localStorage.setItem(KEY_HARD_UNLOCKED, '1');
       }
+      if (data.archiveUnlocked) {
+        localStorage.setItem(KEY_ARCHIVE_UNLOCKED, '1');
+      }
       return { ok: true };
     } catch (e) {
       return { ok: false, error: 'JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。' };
@@ -249,6 +270,8 @@ window.CIC.Storage = (function () {
     addRankingEntry: addRankingEntry,
     isHardUnlocked: isHardUnlocked,
     unlockHardMode: unlockHardMode,
+    isArchiveUnlocked: isArchiveUnlocked,
+    unlockArchive: unlockArchive,
     exportBackupJson: exportBackupJson,
     importBackupJson: importBackupJson
   };
