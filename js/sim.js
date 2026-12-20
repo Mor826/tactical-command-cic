@@ -1043,6 +1043,74 @@ window.CIC.Sim = (function () {
         ];
       });
 
+      // ⑦-10 CICの＋の面①：電子市民庁DXと最先端C4ISR（OP-01〜04：気軽派 × 情報分析官／冷静派）
+      const prosTechAsker = bAsker || (aliveUnits[0] ? { off: aliveUnits[0].officer, unitId: aliveUnits[0].id } : null);
+      const prosTechReply = (hIntel && (!prosTechAsker || hIntel.id !== prosTechAsker.off.id))
+        ? { off: hIntel, unitId: null }
+        : (fCalm && (!prosTechAsker || fCalm.officer.id !== prosTechAsker.off.id) ? { off: fCalm.officer, unitId: fCalm.id } : null);
+      addIf('banter_cic_pros_tech', stage.id >= 1 && stage.id <= 4 && prosTechAsker && prosTechReply, () => {
+        const askFem = isFemaleName(prosTechAsker.off);
+        return [
+          {
+            delay: 0,
+            off: prosTechAsker.off,
+            unitId: prosTechAsker.unitId,
+            text: askFem
+              ? `普段は愚痴も多いですけど、この連邦の電子行政と戦術CICシステムだけは本当に世界一ですよね。休日の住民手続きも端末で3分ですし、この戦術モニターの視認性も他国軍の視察団が驚くレベルですから。`
+              : `普段は文句ばっか言ってますけど、正直この連邦の電子行政と戦術CICシステムだけはマジで世界一っすよね！ 休日の手続きも端末3分で終わるし、この戦術モニターの視認性も他国軍の視察団がビビるレベルっすから！`,
+            sev: 'intel'
+          },
+          {
+            delay: 2.8,
+            off: prosTechReply.off,
+            unitId: prosTechReply.unitId,
+            text: `それは素直に認めます。グランゼコール出身の技術陣が組み上げたC4ISR基盤とデジタル市民庁は、掛け値なしに世界最高峰ですからね。……あとは、この立派なシステムを動かす燃料と弾薬さえケチられなければ完璧なんですが。`,
+            sev: 'intel'
+          }
+        ];
+      });
+
+      // ⑦-11 CICの＋の面②：身分のしがらみゼロ・学費無償と「この国を守る理由」（OP-02〜05：公立大出身［または気軽派］ × 古参・叩き上げ）
+      const pubUniCandidates = aliveUnits.map(u => ({ off: u.officer, unitId: u.id }))
+        .concat(state.hqOfficers.map(o => ({ off: o, unitId: null })))
+        .filter(x => x.off && !x.off.isNepotismSon && x.off.bio && x.off.bio.academy && x.off.bio.academy.includes('公立大'));
+      const prosFreeAsker = (bAsker && bAsker.off && bAsker.off.bio && bAsker.off.bio.academy && bAsker.off.bio.academy.includes('公立大'))
+        ? bAsker
+        : (pubUniCandidates[0] || bAsker || (aliveUnits[0] ? { off: aliveUnits[0].officer, unitId: aliveUnits[0].id } : null));
+      const prosFreeVet = (fRough && (!prosFreeAsker || fRough.officer.id !== prosFreeAsker.off.id))
+        ? fRough
+        : (aliveUnits.find(u => !prosFreeAsker || u.officer.id !== prosFreeAsker.off.id) || null);
+      addIf('banter_cic_pros_freedom', stage.id >= 2 && stage.id <= 5 && prosFreeAsker && prosFreeVet, () => {
+        const askFem = isFemaleName(prosFreeAsker.off);
+        const vetFem = isFemaleName(prosFreeVet.officer);
+        const isPubUni = !!(prosFreeAsker.off.bio && prosFreeAsker.off.bio.academy && prosFreeAsker.off.bio.academy.includes('公立大'));
+        const askText = isPubUni
+          ? (askFem
+            ? `なんだかんだ言っても、私この連邦の自由さは結構好きなんですよね。家柄とか身分とか堅苦しいこと言われませんし、教育や福祉の前借り分（社会契約負債）も軍で30年勤め上げればチャラになりますからね。公共交通はフリーパスで公立大まで学費無償だったからこそ、私でも士官になれたんですから。`
+            : `なんだかんだ言っても、俺はこの連邦のユルさが結構好きなんすよね〜。家柄とか身分とか堅苦しいこと言われないし、教育や福祉の前借り分（社会契約負債）も軍に30年いりゃチャラっすからね。公共交通フリーパスで公立大まで学費タダだったおかげで、俺みたいなのまで士官になれたんすから！`)
+          : (askFem
+            ? `なんだかんだ言っても、私この連邦の自由さは結構好きなんですよね。家柄とか身分とか堅苦しいこと言われませんし、教育や福祉の前借り分（社会契約負債）も軍で30年勤め上げればチャラになりますから。公共交通はフリーパスで公立大まで学費無償ですし、誰でもチャンスがありますよ。`
+            : `なんだかんだ言っても、俺はこの連邦のユルさが結構好きなんすよね〜。家柄とか身分とか堅苦しいこと言われないし、教育や福祉の前借り分（社会契約負債）も軍に30年いりゃチャラっすから。公共交通フリーパスで公立大まで学費タダだし、誰でもチャンスがあるんすよね！`);
+        return [
+          {
+            delay: 0,
+            off: prosFreeAsker.off,
+            unitId: prosFreeAsker.unitId,
+            text: askText,
+            sev: 'intel'
+          },
+          {
+            delay: 2.9,
+            off: prosFreeVet.officer,
+            unitId: prosFreeVet.id,
+            text: vetFem
+              ? `……ええ、それは確かですね。お貴族様に頭を下げる窮屈な社会より、誰にも指図されず好き勝手言って気ままに暮らせるこの連邦の気風が好きな人も多い。……だからこそ、他国に土足で踏み荒らさせるわけにはいかないんですよ。`
+              : `……ふん、まあな。お貴族様に頭を下げる窮屈な国よりは、誰にも指図されず好き勝手言って気ままに暮らせるこの連邦の方が性に合ってるって奴も多い。……だからこそ、他国に土足で踏み荒らさせるわけにはいかねえんだよ。`,
+            sev: 'intel'
+          }
+        ];
+      });
+
       // ⑧ 内通者へのさりげない違和感（OP-03〜05：現場エース × 内通者）
       addIf('banter_mole_hint', stage.id >= 3 && stage.id <= 5 && fAmb && fMoleUnit && fAmb.id !== fMoleUnit.id, () => {
         const polWord = stage.id >= 4 ? '新政権の通達' : '本部の通達';
@@ -1466,6 +1534,19 @@ window.CIC.Sim = (function () {
       // 表の通信ログ（要約・警告・掛け合いなど重要行）もデバッグログへ時系列併記
       if (item.channel === 'summary' || item.severity !== 'normal') {
         addDebugLog('COM:表', `${item.sender}: ${item.text}`);
+      }
+      // 閻魔帳用：今周回の注目発言・防諜証拠クリップをキャラ別に自動記録（無実のノイズ発言も公平に記録）
+      if (campaign && item.officerId && item.text && !item.isFake) {
+        const clueRe = /新政権|パケット|既読|電波障害|オールグリーン|高級銘柄|仕送り|国境|勝手|無断|減税|文民統制|波風|手続き|違和感|不審|内通|節約|スパイ/;
+        if (clueRe.test(item.text)) {
+          campaign.intelClips = campaign.intelClips || {};
+          const list = campaign.intelClips[item.officerId] || (campaign.intelClips[item.officerId] = []);
+          const cleanTxt = item.text.replace(/\s+/g, ' ').trim().slice(0, 88);
+          if (!list.some(c => c.text === cleanTxt)) {
+            list.push({ stage: stage.code, text: cleanTxt });
+            if (list.length > 8) list.shift();
+          }
+        }
       }
       return item;
     }
@@ -2068,7 +2149,7 @@ window.CIC.Sim = (function () {
     function spawnWave(w) {
       const sec = getSector(w.sector);
       const spec = ENEMY_TYPES[w.type];
-      const diffMult = (isNormalDiff && !isPractice) ? 1.18 : 1.0;
+      const diffMult = isPractice ? 1.0 : (isHardDiff ? 1.32 : (isNormalDiff ? 1.18 : 1.0));
       for (let i = 0; i < w.count; i++) {
         const hpVal = Math.round(spec.hp * diffMult);
         state.enemies.push({
@@ -3941,7 +4022,7 @@ window.CIC.Sim = (function () {
             channel: 'raw',
             unitId: targetU.id,
             officerId: targetU.officer.id,
-            sender: `${targetU.name} ${targetU.officer.name}（？）`,
+            sender: `${targetU.name} ${targetU.officer.name}`,
             text: `恐れ入ります司令官様。当隊は既に撤収完了いたしましたので、今すぐ当隊の旧座標へ全力砲撃をお願いいたします！`,
             severity: 'urgent',
             isFake: true
@@ -3965,9 +4046,7 @@ window.CIC.Sim = (function () {
               addAarEvent('good_call', '敵の偽無線（砲撃誘発）を見抜いて却下！', '不審な敬語の砲撃要請を却下', '味方誤射の罠を完璧に回避した', intel.id);
             },
             onVerify: () => {
-              state.fakeRadiosBlocked++;
-              state.scorePoints += 150;
-              addLog({ channel: 'summary', officerId: intel.id, sender: `過去ログ照合 / ${intel.name}`, text: `【偽無線確定！】${targetU.name}の過去通信と声紋・口調が不一致です！ 敵のなりすまし通信でした！`, severity: 'intel' });
+              addLog({ channel: 'summary', officerId: intel.id, sender: `過去ログ照合 / ${intel.name}`, text: `【偽無線確定！】${targetU.name}の過去通信と声紋・口調が不一致です！ 敵のなりすまし通信でした！ 今すぐ「🎯偽無線断定」で逆探知可能です！`, severity: 'intel' });
             }
           });
         } else if (fakeKind === 1) {
@@ -3977,7 +4056,7 @@ window.CIC.Sim = (function () {
             channel: 'raw',
             unitId: targetU.id,
             officerId: targetU.officer.id,
-            sender: `${targetU.name} ${targetU.officer.name}（？）`,
+            sender: `${targetU.name} ${targetU.officer.name}`,
             text: `ご報告申し上げます司令官様！ ${sec.name}の敵戦力は1両残らず完全に殲滅いたしました！ 周辺は絶対安全ですので、警戒解除と当隊のHQ帰還をご許可願います！`,
             severity: 'warn',
             isFake: true
@@ -4005,9 +4084,7 @@ window.CIC.Sim = (function () {
               addAarEvent('good_call', '敵の偽無線（虚偽の安全報告）を見抜いて却下！', '不審な安全宣言・帰還申請を却下', '戦線に穴を開けさせる油断工作を阻止した', intel.id);
             },
             onVerify: () => {
-              state.fakeRadiosBlocked++;
-              state.scorePoints += 150;
-              addLog({ channel: 'summary', officerId: intel.id, sender: `過去ログ照合 / ${intel.name}`, text: `【偽無線確定！】${targetU.name}の実際の交戦データと矛盾しています！ 敵による虚偽の安全報告でした！`, severity: 'intel' });
+              addLog({ channel: 'summary', officerId: intel.id, sender: `過去ログ照合 / ${intel.name}`, text: `【偽無線確定！】${targetU.name}の実際の交戦データと矛盾しています！ 敵による虚偽の安全報告でした！ 今すぐ「🎯偽無線断定」で逆探知可能です！`, severity: 'intel' });
             }
           });
         } else if (fakeKind === 2) {
@@ -4017,7 +4094,7 @@ window.CIC.Sim = (function () {
             channel: 'raw',
             unitId: targetU.id,
             officerId: targetU.officer.id,
-            sender: `${targetU.name} ${targetU.officer.name}（？）`,
+            sender: `${targetU.name} ${targetU.officer.name}`,
             text: `大至急お願い申し上げます司令官様！ ${decoySec.name}に敵機甲師団が出現いたしました！ 今すぐ周辺の中隊をすべて${decoySec.name}へ集結させてくださいませ！`,
             severity: 'urgent',
             isFake: true
@@ -4045,9 +4122,7 @@ window.CIC.Sim = (function () {
               addAarEvent('good_call', '敵の偽無線（おとり援軍要請）を見抜いて却下！', '不自然な敬語の援軍要請を却下', '主力引き抜きの陽動工作を完璧に見破った', intel.id);
             },
             onVerify: () => {
-              state.fakeRadiosBlocked++;
-              state.scorePoints += 150;
-              addLog({ channel: 'summary', officerId: intel.id, sender: `過去ログ照合 / ${intel.name}`, text: `【偽無線確定！】${decoySec.name}に敵大部隊の熱源なし＆発信元周波数も偽装！ 敵のおとり通信でした！`, severity: 'intel' });
+              addLog({ channel: 'summary', officerId: intel.id, sender: `過去ログ照合 / ${intel.name}`, text: `【偽無線確定！】${decoySec.name}に敵大部隊の熱源なし＆発信元周波数も偽装！ 敵のおとり通信でした！ 今すぐ「🎯偽無線断定」で逆探知可能です！`, severity: 'intel' });
             }
           });
         } else {
@@ -4055,7 +4130,7 @@ window.CIC.Sim = (function () {
           addLog({
             channel: 'raw',
             officerId: hqMap.ops.id,
-            sender: `軍団司令部（暗号電・？）`,
+            sender: `軍団司令部（暗号電）`,
             text: `【最優先暗号電】貴旅団へ通達いたします。戦略変更につき、直ちに全前線中隊を旅団CIC司令部(HQ)へ撤退させ、市街地を放棄してくださいませ。以上。`,
             severity: 'urgent',
             isFake: true
@@ -4085,9 +4160,7 @@ window.CIC.Sim = (function () {
               addAarEvent('good_call', '敵の偽無線（偽の上層部撤退命令）を見抜いて却下！', '不審な撤退電文を却下し前線を維持', '防衛線崩壊を狙った敵のなりすまし命令を阻止した', intel.id);
             },
             onVerify: () => {
-              state.fakeRadiosBlocked++;
-              state.scorePoints += 160;
-              addLog({ channel: 'summary', officerId: intel.id, sender: `暗号照合 / ${intel.name}`, text: `【偽命令確定！】暗号認証コードが旧式かつ発信方位が敵陣地側です！ 軍団司令部になりすました偽無線でした！`, severity: 'intel' });
+              addLog({ channel: 'summary', officerId: intel.id, sender: `暗号照合 / ${intel.name}`, text: `【偽命令確定！】暗号認証コードが旧式かつ発信方位が敵陣地側です！ 軍団司令部になりすました偽無線でした！ 今すぐ「🎯偽無線断定」で逆探知可能です！`, severity: 'intel' });
             }
           });
         }
@@ -5996,7 +6069,7 @@ window.CIC.Sim = (function () {
         }
 
         // 市街地（複数市街地対応！）に敵が居座ると民間人被害がじわじわ増える
-        const civRate = (isNormalDiff && !isPractice) ? 0.72 : 0.55;
+        const civRate = isPractice ? 0.55 : (isHardDiff ? 0.86 : (isNormalDiff ? 0.72 : 0.55));
         SECTORS.forEach(cs => {
           if (cs.isCity && dist(e.x, e.y, cs.x, cs.y) < cs.radius + 12) {
             state.civilianDamage = Math.min(100, state.civilianDamage + civRate * step);
@@ -6369,6 +6442,22 @@ window.CIC.Sim = (function () {
       if (isCommanderBusyWithHq()) return;
       const u = state.units.find(x => x.id === unitId);
       if (!u || !u.alive) return;
+      // 防諜査問で冤罪告発された部下は、最終決戦(OP-06)で司令官の命令を完全拒否する！
+      if (u.officer && u.officer.falseAccused) {
+        const isFemAcc = window.CIC.Personnel && window.CIC.Personnel.isFemaleOfficer ? window.CIC.Personnel.isFemaleOfficer(u.officer) : false;
+        if (window.CIC.Audio) window.CIC.Audio.urgentAlert();
+        addLog({
+          channel: 'raw',
+          unitId: u.id,
+          officerId: u.officer.id,
+          sender: `${u.name} ${u.officer.name}`,
+          text: isFemAcc
+            ? `【命令拒否】私をスパイ扱いして査問にかけたあなたの指示なんて、もう一切従いません！ ここは私自身の判断で動きます！`
+            : `【命令拒否】俺をスパイ扱いして査問にかけたあんたの命令なんざ、もう一切聞けるか！ ここは俺の好きにやらせてもらうぜ！`,
+          severity: 'urgent'
+        });
+        return;
+      }
       state.metrics.manualOrders++;
       const bypassed = checkBypassStaffPenalty('ops', `${u.name}への移動指示`);
       const sec = getSector(targetSectorId || u.targetSectorId);
@@ -6509,7 +6598,13 @@ window.CIC.Sim = (function () {
       const idx = state.decisions.findIndex(d => d.id === decId);
       if (idx === -1) return;
       const d = state.decisions[idx];
-      state.decisions.splice(idx, 1);
+      if (action === 'verify') {
+        if (d.verifying || d.verified) return;
+        d.verifying = true;
+        d.expiresAt = Math.max(d.expiresAt, state.time + 16);
+      } else {
+        state.decisions.splice(idx, 1);
+      }
 
       const label = action === 'approve'
         ? '承認'
@@ -6570,6 +6665,12 @@ window.CIC.Sim = (function () {
           }
         } else if (action === 'verify') {
           state.metrics.crossChecks++;
+          d.verifying = false;
+          d.verified = true;
+          d.expiresAt = Math.max(d.expiresAt, state.time + 15);
+          d.intelNote = d.isFake
+            ? '【裏取り完了：偽無線確定！】発信元・過去通信と不一致！ 今すぐ「🎯偽無線断定」で逆探知カウンターを実行できます！'
+            : '【裏取り完了：正規要請と確認】発信元・過去通信に異常なし。安心して承認・却下を判断してください。';
           if (d.onVerify) d.onVerify();
         }
       });
@@ -6816,11 +6917,11 @@ window.CIC.Sim = (function () {
     } else if (stage.politicalRule === 'fuel_crisis') {
       const highFuelCount = state.units.filter(u => u.classId === 'tank' || u.classId === 'artillery').length;
       if (highFuelCount > 0) {
-        state.politicalPenalty += highFuelCount * 40;
+        state.politicalPenalty += highFuelCount * 120;
         addLog({
           channel: 'summary',
           sender: '新政権・広報局',
-          text: `【燃料節約令】「国民の生活が大事」キャンペーン中につき、燃料大消費中隊（戦車・自走砲）${highFuelCount}隊の出撃に対し予算 -${highFuelCount * 40} Cr のペナルティを科します！`,
+          text: `【燃料節約令】「国民の生活が大事」キャンペーン中につき、燃料大消費中隊（戦車・自走砲）${highFuelCount}隊の出撃に対し予算 -${highFuelCount * 120} Cr のペナルティを科します！`,
           severity: 'warn'
         });
         const fuelVictim = state.units.find(u => u.classId === 'tank' || u.classId === 'artillery') || state.units[0];

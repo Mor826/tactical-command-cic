@@ -8,6 +8,8 @@ window.CIC.Storage = (function () {
   const KEY_HARD_UNLOCKED = 'tactical_command_cic_hard_unlocked_v1';
   const KEY_ARCHIVE_UNLOCKED = 'tactical_command_cic_archive_unlocked_v1';
   const KEY_ARCHIVE_CLEARANCE = 'tactical_command_cic_archive_clearance_v1';
+  const KEY_CLEAR_COUNT = 'tactical_command_cic_clear_count_v1';
+  const SAVE_SCHEMA_VERSION = 2;
 
   // アーケード風総合スコアランキングの初期ライバル記録（厳格化後のスコア帯に整合）
   const DEFAULT_RANKINGS = [
@@ -33,6 +35,24 @@ window.CIC.Storage = (function () {
     try {
       localStorage.setItem(KEY_HARD_UNLOCKED, '1');
     } catch (e) { /* ignore */ }
+  }
+
+  function getClearCount() {
+    try {
+      const n = parseInt(localStorage.getItem(KEY_CLEAR_COUNT) || '0', 10);
+      const rkCount = getRankings().filter(r => r && !r.isDefault).length;
+      return Math.max(Number.isNaN(n) ? 0 : n, rkCount);
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function incrementClearCount() {
+    const next = getClearCount() + 1;
+    try {
+      localStorage.setItem(KEY_CLEAR_COUNT, String(next));
+    } catch (e) { /* ignore */ }
+    return next;
   }
 
   function getArchiveClearance() {
@@ -171,6 +191,7 @@ window.CIC.Storage = (function () {
     if (!camp) return;
     try {
       const data = {
+        schemaVersion: SAVE_SCHEMA_VERSION,
         savedAt: new Date().toLocaleString('ja-JP'),
         difficulty: camp.difficulty || 'normal',
         stageIndex: camp.stageIndex,
@@ -192,6 +213,9 @@ window.CIC.Storage = (function () {
         relations: camp.relations || {},
         dialogueLevels: camp.dialogueLevels || {},
         recentWelfareKeys: camp.recentWelfareKeys || [],
+        intelClips: camp.intelClips || {},
+        pendingInquisition: !!camp.pendingInquisition,
+        inquisitionDone: !!camp.inquisitionDone,
         history: camp.history
       };
       localStorage.setItem(KEY_SAVE, JSON.stringify(data));
@@ -208,11 +232,33 @@ window.CIC.Storage = (function () {
     }
   }
 
+  // 旧バージョンのセーブデータを安全に最新スキーマへ補完するマイグレーション
+  function migrateCampaignData(data) {
+    if (!data || typeof data !== 'object') return null;
+    const ver = Number(data.schemaVersion) || 1;
+    if (ver < 2) {
+      data.difficulty = data.difficulty || 'normal';
+      data.hqFavor = data.hqFavor !== undefined ? data.hqFavor : 75;
+      data.maxFieldSlots = data.maxFieldSlots || 6;
+      data.unitTiers = data.unitTiers || {};
+      data.seenBanterIds = Array.isArray(data.seenBanterIds) ? data.seenBanterIds : [];
+      data.pendingIntermissionLogs = Array.isArray(data.pendingIntermissionLogs) ? data.pendingIntermissionLogs : [];
+      data.relations = data.relations || {};
+      data.dialogueLevels = data.dialogueLevels || {};
+      data.recentWelfareKeys = Array.isArray(data.recentWelfareKeys) ? data.recentWelfareKeys : [];
+      data.intelClips = data.intelClips || {};
+      data.history = Array.isArray(data.history) ? data.history : [];
+      data.schemaVersion = SAVE_SCHEMA_VERSION;
+    }
+    return data;
+  }
+
   function loadCampaign() {
     try {
       const raw = localStorage.getItem(KEY_SAVE);
       if (!raw) return null;
-      const data = JSON.parse(raw);
+      const data = migrateCampaignData(JSON.parse(raw));
+      if (!data) return null;
       data.petitions = [];
       applySharedEnmaToRoster(data.roster);
       return data;
@@ -299,6 +345,8 @@ window.CIC.Storage = (function () {
     unlockArchive: unlockArchive,
     getArchiveClearance: getArchiveClearance,
     grantArchiveClearance: grantArchiveClearance,
+    getClearCount: getClearCount,
+    incrementClearCount: incrementClearCount,
     exportBackupJson: exportBackupJson,
     importBackupJson: importBackupJson
   };

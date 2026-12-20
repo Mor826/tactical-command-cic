@@ -426,83 +426,9 @@ window.CIC.Campaign = (function () {
       previewHint = '🕊️ 【次期作戦(OP-05)政局速報】新政権がさらに「人命重視・過剰殺傷厳禁」を打ち出す模様！ 次戦は砲撃支援に重いペナルティが予想されます。前線の直接戦闘力や電子戦・補給を強化しておきましょう！';
     } else if (nextStage && nextStage.id === 6) {
       previewHint = '🚨 【緊急速報】新政権が敵国スパイだったことが発覚し政府機能は麻痺！ 次戦(OP-06)は全制約撤廃・全軍解放の首都最終防衛戦です！ 戦車・自走砲もすべて最強編成に戻して迎え撃て！！';
-      // OP-06突入時：新政権内通者（moleLevel >= 1）の正体が発覚・摘発される伏線回収イベント！
-      const caughtActive = [];
-      const caughtBench = [];
-      let taggedMoles = 0;
-      const hasSuspectTag = (o) => o && o.notes && Array.isArray(o.notes.tags) && (o.notes.tags.includes('mole_suspect') || o.notes.tags.includes('watch'));
-      const pullCleanReplacement = (roleType, slotId, slotLabel) => {
-        let pIdx = camp.roster.pool.findIndex(o => !o.moleLevel && o.roleType === roleType);
-        if (pIdx < 0) pIdx = camp.roster.pool.findIndex(o => !o.moleLevel);
-        if (pIdx >= 0) {
-          const rep = camp.roster.pool.splice(pIdx, 1)[0];
-          rep.roleType = roleType;
-          rep.slotId = slotId;
-          rep.slotLabel = slotLabel;
-          return rep;
-        }
-        return null;
-      };
-      camp.roster.fieldOfficers.forEach((o, i) => {
-        if (o && o.moleLevel >= 1) {
-          if (hasSuspectTag(o)) taggedMoles++;
-          caughtActive.push(`${o.name}(${o.slotLabel})`);
-          const rep = pullCleanReplacement('field', o.slotId, o.slotLabel);
-          if (rep) camp.roster.fieldOfficers[i] = rep;
-          else o.moleLevel = 0;
-        }
-      });
-      camp.roster.hqOfficers.forEach((o, i) => {
-        if (o && o.moleLevel >= 1) {
-          if (hasSuspectTag(o)) taggedMoles++;
-          caughtActive.push(`${o.name}(${o.slotLabel})`);
-          const rep = pullCleanReplacement('hq', o.slotId, o.slotLabel);
-          if (rep) camp.roster.hqOfficers[i] = rep;
-          else o.moleLevel = 0;
-        }
-      });
-      const caughtPoolOnly = [];
-      for (let i = camp.roster.pool.length - 1; i >= 0; i--) {
-        const po = camp.roster.pool[i];
-        if (po && po.moleLevel >= 1) {
-          if (hasSuspectTag(po)) taggedMoles++;
-          // 一度でも査定・昇進・タグ付けされた（＝プレイヤーが認識して控えへ外した）内通者と、未登用の予備プール潜伏者を区別
-          if (po.lastGrade || po.promoted || hasSuspectTag(po)) {
-            caughtBench.push(po.name);
-          } else {
-            caughtPoolOnly.push(po.name);
-          }
-          camp.roster.pool.splice(i, 1);
-        }
-      }
-      // 内通者を見抜いていた場合のスコア＆予算ボーナス！
-      let moleScoreAdd = 0;
-      let moleBudgetAdd = 0;
-      if (caughtActive.length === 0 && (caughtBench.length > 0 || caughtPoolOnly.length > 0)) {
-        moleScoreAdd += 1200;
-        moleBudgetAdd += 250;
-      }
-      if (taggedMoles > 0) {
-        moleScoreAdd += taggedMoles * 800;
-        moleBudgetAdd += taggedMoles * 100;
-      }
-      if (moleScoreAdd > 0) {
-        camp.moleBonusScore = (camp.moleBonusScore || 0) + moleScoreAdd;
-        camp.budget += moleBudgetAdd;
-      }
-      const bonusNote = moleScoreAdd > 0 ? `【防諜ボーナス：最終スコア+${moleScoreAdd.toLocaleString()}pt ／ 特別予算+${moleBudgetAdd} Cr】` : '';
-      if (caughtActive.length > 0) {
-        previewHint += `\n🕵️ 【内通者摘発】新政権崩壊に伴い、現役の ${caughtActive.join('・')} が敵国への内通容疑で逃亡・拘束されました！（予備プールから緊急補充済み）${caughtBench.length === 0 && bonusNote ? ' ' + bonusNote : ''}`;
-      }
-      if (caughtBench.length > 0) {
-        previewHint += `\n🕵️ 【内通者摘発・見抜き成功！】事前に控えへ外していた ${caughtBench.join('・')} も新政権の内通者だったと判明し拘束されました！ 見事な事前排除です司令官！${bonusNote ? ' ' + bonusNote : ''}`;
-      }
-      if (caughtPoolOnly.length > 0) {
-        previewHint += `\n🕵️ 【予備プール防諜掃討】未登用のまま予備プールに潜伏していた内通者（${caughtPoolOnly.join('・')}）も同時拘束されました。`;
-      }
-      // HARD限定オチ：ご子息は実は新政権とは無関係（旧政権派の国防大臣の息子）だったため最終決戦まで居座る！
-      if (camp.difficulty === 'hard' && camp.roster.hqOfficers.some(o => o.isNepotismSon)) {
-        previewHint += `\n👑 【ご子息・衝撃の居座り】九条 麗司「えっ、新政権が敵スパイ！？ ボクのお父様は旧政権派の国防大臣だから全然関係ないっすよ〜！ 最終決戦もボクが火力参謀で最後まで一緒っすね♪」`;
+      // OP-05終了後：防諜査問（内通者告発）モーダルをインターミッション突入時に発火させる
+      if (!camp.inquisitionDone) {
+        camp.pendingInquisition = true;
       }
     }
 
@@ -919,8 +845,8 @@ window.CIC.Campaign = (function () {
     }
     // OP-06 最終決戦
     const op6IntelLine = intelAnalysis >= 60
-      ? `【緊急速報】証明されました司令官！ 新政権の中枢は敵国のスパイ工作でした！ さらに閣僚の大半は海外国籍・海外在住のうえ、節税のためCICからの業務委託として閣僚を務めていました。業務委託の不可抗力条項（Force Majeure）を盾に全員音信不通です！`
-      : `【緊急速報】統合幕僚監部から極秘電です司令官！ 新政権の中枢が敵国スパイだったうえ、海外国籍・海外在住の業務委託閣僚たちが「不可抗力条項（Force Majeure）」を盾に全員音信不通になったそうです！ 敵主力機甲軍団が首都へ迫っています！`;
+      ? `【緊急速報】証明されました司令官！ 新政権の中枢は敵国のスパイ工作でした！ さらに新政権の国防大臣をはじめリモート閣僚の大半は海外国籍・海外在住のうえ、節税のためCICからの業務委託で国防大臣や閣僚を務めていました。業務委託の不可抗力条項（Force Majeure）を盾に全員音信不通です！`
+      : `【緊急速報】統合幕僚監部から極秘電です司令官！ 新政権の中枢が敵国スパイだったうえ、海外国籍・海外在住のまま業務委託で国防大臣などを務めていたリモート閣僚たちが「不可抗力条項（Force Majeure）」を盾に全員音信不通になったそうです！ 敵主力機甲軍団が首都へ迫っています！`;
     return [
       { officer: intel, text: op6IntelLine },
       { officer: ops, text: `政府機能は完全麻痺、統合幕僚長より全制約撤廃の暗号電を受領！ もう政治の足枷もクソみたいな電話も一切ありません！ 予備砲弾＋4・予備隊＋1を全解放します！` },
@@ -1055,6 +981,25 @@ window.CIC.Campaign = (function () {
       chronicle = '「幾多の逆境に屈せず、粘り強き指揮をもって防衛線を死守せし武人なり」';
     }
 
+    // 戦後査問会エンディングの4ルート分岐（プレイスタイル・上層部評価・現場信頼・冤罪有無で分岐）
+    const activeAllEnd = (camp.roster && camp.roster.fieldOfficers ? camp.roster.fieldOfficers : [])
+      .concat(camp.roster && camp.roster.hqOfficers ? camp.roster.hqOfficers : []);
+    const hasFalseAccused = activeAllEnd.some(o => o && o.falseAccused);
+    let worldlineNote = '';
+    if (wins >= 6 && hqFavor >= 80 && avgTrust >= 74 && !hasFalseAccused) {
+      // ④ 完璧な鋼鉄バランスルート
+      worldlineNote = '【戦後査問会：完全不発】――戦果・世論・現場信頼のどこにも難癖をつける隙が1ミリもなく、海外から戻ったリモート閣僚が仕掛けた査問会は開始前に不発へ終わった。閣僚たちは苦虫を噛み潰した顔で形だけの栄誉章を贈り、あなたは次の火種（北方情勢）に備えて静かに司令室へ戻る。（※ふと机の端に目をやると、15歳で改姓して実家を出て以来、甥っ子とも久しく会っていないことに気づく）';
+    } else if (hqFavor >= 82 && avgTrust < 65) {
+      // ① 迎合・模範市民ルート（最も苦い共犯エンド）
+      worldlineNote = '【戦後査問会：模範市民への栄転】――上層部との巧みな立ち回りにより、あなたは査問会を鮮やかに回避したばかりか、有識者委員会から『模範市民（社会契約負債全額免除）』へ選出され栄転を果たした。その裏で、査問会の落とし所として前線の部下数名が「過剰反撃の現場責任者」として左遷・途中退職（負債復活）へ追い込まれるのを、あなたは黙認するしかなかった。（※ふと、15歳で改姓して実家を出て以来、甥っ子とも久しく会っていないことを思い出した）';
+    } else if (avgTrust >= 74 && !hasFalseAccused) {
+      // ② 仁将・炎上リーク反撃ルート（CICの腐った仕組みを逆手に取る熱いビターエンド）
+      worldlineNote = '【戦後査問会：現場結束のリーク反撃】――海外から復帰したリモート閣僚が「無許可の過剰反撃」であなたを吊るし上げ、敵指揮官の涙のインタビューがSNSで拡散され始めた。だが査問会当日、あなたを心から信頼する情報分析官と前線中隊が密かに結託し、「戦時中にリモート閣僚が不可抗力条項で本国から音信不通だった全通信ログ」を匿名の市民チャンネルへ一斉リーク！ 今度は閣僚側が30秒バズで大炎上し、査問会はウヤムヤのうちに打ち切られた。150年前に捨てたはずの「連帯」が、CIC自身の武器であなたを守り切ったのである。（※ふと机の端に目をやると、15歳で改姓して実家を出て以来、甥っ子とも久しく会っていないことに気づく）';
+    } else {
+      // ③ 反骨・スケープゴートルート
+      worldlineNote = '【戦後査問会：孤高のスケープゴート】――防衛戦が落ち着いた途端、海外から復帰したリモート閣僚の査問会と敵指揮官の涙のインタビューがSNSのタイムラインを埋め尽くした。上層部にも疎まれ、現場との亀裂も残ったまま「軍閥的暴走」のラベルを貼られたあなたは、30年満期を目前に閑職へ回される。それでも「首都を守り抜いた事実だけは誰にも消せない」と、あなたは使い古した『閻魔帳』を静かに懐へしまった。（※ふと、15歳で改姓して実家を出て以来、甥っ子とも久しく会っていないことを思い出した）';
+    }
+
     return {
       stageScoreSum: stageScoreSum,
       winBonus: winBonus,
@@ -1086,9 +1031,7 @@ window.CIC.Campaign = (function () {
       grandTitle: grandTitle,
       epilogue: epilogue,
       chronicle: chronicle,
-      worldlineNote: (avgTrust >= 72 || totalCivDmg === 0)
-        ? '――150年前の明治革命で幕府も朝廷も古い「徳」も捨て去った独立市民連邦（CIC）。防衛戦が落ち着いた途端、海外から復帰したリモート閣僚が「無許可の過剰反撃」で査問会を準備し、敵指揮官の涙のインタビューがSNSで拡散され始めた。それでも砲火の渦中で背中を預け合った現場の連帯にだけは、かつて切り捨てられたはずの何かが確かに息づいていた。（※ふと机の端に目をやると、15歳で改姓して実家を出て以来、甥っ子とも久しく会っていないことに気づく）'
-        : '――150年前の明治革命で幕府も朝廷も古い「徳」も捨て去った独立市民連邦（CIC）。防衛戦が落ち着いた途端、海外から復帰したリモート閣僚による査問会と、敵指揮官の涙のインタビューがSNSのタイムラインを埋め尽くしていく。数字と世論が支配する司令室で生き残ったあなたの名もまた、賛否両論の渦の中へ刻まれていく。（※ふと、15歳で改姓して実家を出て以来、甥っ子とも久しく会っていないことを思い出した）'
+      worldlineNote: worldlineNote
     };
   }
 
@@ -1882,6 +1825,278 @@ window.CIC.Campaign = (function () {
     return { groups: groups, voices: voices.slice(0, 4) };
   }
 
+  // OP-05終了後：防諜査問の容疑者候補一覧（現役全員＋今周回で控えへ外した／タグ付けした元現役）
+  function getInquisitionCandidates(camp) {
+    if (!camp || !camp.roster) return [];
+    const clipsMap = camp.intelClips || {};
+    const hasSuspectTag = (o) => o && o.notes && Array.isArray(o.notes.tags) && (o.notes.tags.includes('mole_suspect') || o.notes.tags.includes('watch'));
+    const list = [];
+    const pushItem = (o, statusLabel) => {
+      if (!o || o.isNepotismSon) return;
+      list.push({
+        officer: o,
+        statusLabel: statusLabel,
+        clips: Array.isArray(clipsMap[o.id]) ? clipsMap[o.id] : [],
+        flagged: hasSuspectTag(o)
+      });
+    };
+    (camp.roster.hqOfficers || []).forEach(o => pushItem(o, `本部・${o.slotLabel || '参謀'}`));
+    (camp.roster.fieldOfficers || []).forEach(o => pushItem(o, `現場・${o.slotLabel || '中隊'}`));
+    (camp.roster.pool || []).forEach(o => {
+      if (o && (o.lastGrade || o.promoted || hasSuspectTag(o) || (clipsMap[o.id] && clipsMap[o.id].length > 0))) {
+        pushItem(o, '控え（元現役）');
+      }
+    });
+    // 疑惑タグあり・クリップ件数が多い順に並べて推理しやすくする
+    list.sort((a, b) => ((b.flagged ? 10 : 0) + b.clips.length) - ((a.flagged ? 10 : 0) + a.clips.length));
+    return list;
+  }
+
+  // OP-05終了後：防諜査問（最大2名指名／見送り可）の解決＆未摘発内通者の自動掃討
+  function resolveInquisition(camp, accusedIds) {
+    const ids = Array.isArray(accusedIds) ? accusedIds.slice(0, 2) : [];
+    const hasSuspectTag = (o) => o && o.notes && Array.isArray(o.notes.tags) && (o.notes.tags.includes('mole_suspect') || o.notes.tags.includes('watch'));
+    const isFem = (o) => window.CIC.Personnel && window.CIC.Personnel.isFemaleOfficer ? window.CIC.Personnel.isFemaleOfficer(o) : false;
+    const intelOfficer = (camp.roster.hqOfficers || []).find(o => o && o.slotId === 'intel' && !o.moleLevel)
+      || (camp.roster.hqOfficers || []).find(o => o && !o.moleLevel && !o.isNepotismSon)
+      || { name: '防諜憲兵班', rank: '' };
+
+    const pullCleanReplacement = (roleType, slotId, slotLabel) => {
+      let pIdx = camp.roster.pool.findIndex(o => !o.moleLevel && o.roleType === roleType);
+      if (pIdx < 0) pIdx = camp.roster.pool.findIndex(o => !o.moleLevel);
+      if (pIdx >= 0) {
+        const rep = camp.roster.pool.splice(pIdx, 1)[0];
+        rep.roleType = roleType;
+        rep.slotId = slotId;
+        rep.slotLabel = slotLabel;
+        return rep;
+      }
+      return null;
+    };
+
+    const findAndLocation = (oid) => {
+      let i = camp.roster.fieldOfficers.findIndex(o => o && o.id === oid);
+      if (i >= 0) return { list: camp.roster.fieldOfficers, idx: i, roleType: 'field', off: camp.roster.fieldOfficers[i] };
+      i = camp.roster.hqOfficers.findIndex(o => o && o.id === oid);
+      if (i >= 0) return { list: camp.roster.hqOfficers, idx: i, roleType: 'hq', off: camp.roster.hqOfficers[i] };
+      i = camp.roster.pool.findIndex(o => o && o.id === oid);
+      if (i >= 0) return { list: camp.roster.pool, idx: i, roleType: 'pool', off: camp.roster.pool[i] };
+      return null;
+    };
+
+    const verdicts = [];
+    let moleScoreAdd = 0;
+    let moleBudgetAdd = 0;
+    let directHits = 0;
+    let falseAccusations = 0;
+    const alreadyHandledIds = new Set();
+
+    ids.forEach((oid) => {
+      const loc = findAndLocation(oid);
+      if (!loc || !loc.off) return;
+      const o = loc.off;
+      const fem = isFem(o);
+      const clips = (camp.intelClips && camp.intelClips[o.id]) ? camp.intelClips[o.id] : [];
+
+      if (o.moleLevel >= 1) {
+        directHits++;
+        alreadyHandledIds.add(o.id);
+        moleScoreAdd += 1500;
+        moleBudgetAdd += 250;
+        // 全現役メンバーの信頼UP（+8）
+        camp.roster.fieldOfficers.concat(camp.roster.hqOfficers).forEach(m => {
+          if (m && m.id !== o.id) m.trust = Math.min(100, (m.trust || 65) + 8);
+        });
+        // 現役なら補充、プールなら削除
+        if (loc.roleType === 'field' || loc.roleType === 'hq') {
+          const rep = pullCleanReplacement(loc.roleType, o.slotId, o.slotLabel);
+          if (rep) loc.list[loc.idx] = rep;
+          else o.moleLevel = 0;
+        } else {
+          loc.list.splice(loc.idx, 1);
+        }
+        verdicts.push({
+          hit: true,
+          officer: o,
+          denialLine: fem
+            ? `「なっ……証拠もなく私を疑うのですか司令官！？ 私は連邦の手続きに従っただけです！」`
+            : `「なっ……証拠もなく俺を疑うのか司令官！？ こっちは連邦の手続きに従っただけだぞ！」`,
+          evidenceLine: `${intelOfficer.rank ? intelOfficer.rank + ' ' : ''}${intelOfficer.name}：「シラを切っても無駄です。あなたの端末から発信された外部暗号パケットと${clips.length > 0 ? `『${clips[0].text.slice(0, 32)}…』の発言記録` : '作戦中の異常遅延ログ'}、すべて憲兵隊の解析と一致しました。」`,
+          confessionLine: fem
+            ? `「……チッ、気づかれていましたか。どうせこの腐った連邦はもう終わりです。あなたも戦後の査問会でせいぜい後悔なさい！」`
+            : `「……チッ、バレてたかよ。どうせこの腐った連邦はもう終わりだ。あんたも戦後の査問会でせいぜい吊るし上げられるんだな！」`
+        });
+      } else {
+        falseAccusations++;
+        o.falseAccused = true;
+        o.trust = 5;
+        // 冤罪の重いペナルティ：全現役メンバーの信頼も-12激減！
+        camp.roster.fieldOfficers.concat(camp.roster.hqOfficers).forEach(m => {
+          if (m && m.id !== o.id) m.trust = Math.max(0, (m.trust || 65) - 12);
+        });
+        verdicts.push({
+          hit: false,
+          officer: o,
+          protestLine: fem
+            ? `「……嘘でしょう、司令官。命を懸けて前線を支えてきた私を、敵のスパイ扱いするんですか……！？ もう二度とあなたの命令には従いません！」`
+            : `「……ふざけんな司令官！！ 命を懸けて戦ってきた俺を敵のスパイ扱いしたのか！？ もうあんたの命令なんざ絶対に聞かねえからな！！」`,
+          clearedLine: `${intelOfficer.rank ? intelOfficer.rank + ' ' : ''}${intelOfficer.name}：「……司令官、憲兵隊の通信解析が終わりました。${o.name}は完全に潔白です……。最悪の冤罪です。部隊全体の信頼が急落し、${o.name}は次戦（OP-06）で指揮命令を完全拒否する構えです……」`
+        });
+      }
+    });
+
+    // 残りの未摘発内通者を自動摘発・補充
+    const caughtActive = [];
+    const caughtBench = [];
+    let taggedMoles = 0;
+    camp.roster.fieldOfficers.forEach((o, i) => {
+      if (o && o.moleLevel >= 1 && !alreadyHandledIds.has(o.id)) {
+        if (hasSuspectTag(o)) taggedMoles++;
+        caughtActive.push(`${o.name}(${o.slotLabel})`);
+        const rep = pullCleanReplacement('field', o.slotId, o.slotLabel);
+        if (rep) camp.roster.fieldOfficers[i] = rep;
+        else o.moleLevel = 0;
+      }
+    });
+    camp.roster.hqOfficers.forEach((o, i) => {
+      if (o && o.moleLevel >= 1 && !alreadyHandledIds.has(o.id)) {
+        if (hasSuspectTag(o)) taggedMoles++;
+        caughtActive.push(`${o.name}(${o.slotLabel})`);
+        const rep = pullCleanReplacement('hq', o.slotId, o.slotLabel);
+        if (rep) camp.roster.hqOfficers[i] = rep;
+        else o.moleLevel = 0;
+      }
+    });
+    const caughtPoolOnly = [];
+    for (let i = camp.roster.pool.length - 1; i >= 0; i--) {
+      const po = camp.roster.pool[i];
+      if (po && po.moleLevel >= 1 && !alreadyHandledIds.has(po.id)) {
+        if (hasSuspectTag(po)) taggedMoles++;
+        if (po.lastGrade || po.promoted || hasSuspectTag(po)) {
+          caughtBench.push(po.name);
+        } else {
+          caughtPoolOnly.push(po.name);
+        }
+        camp.roster.pool.splice(i, 1);
+      }
+    }
+
+    if (caughtActive.length === 0 && (directHits > 0 || caughtBench.length > 0 || caughtPoolOnly.length > 0)) {
+      moleScoreAdd += 1200;
+      moleBudgetAdd += 250;
+    }
+    if (taggedMoles > 0) {
+      moleScoreAdd += taggedMoles * 800;
+      moleBudgetAdd += taggedMoles * 100;
+    }
+    if (moleScoreAdd > 0) {
+      camp.moleBonusScore = (camp.moleBonusScore || 0) + moleScoreAdd;
+      camp.budget += moleBudgetAdd;
+    }
+
+    let extraBanner = '';
+    const bonusNote = moleScoreAdd > 0 ? `【防諜ボーナス：最終スコア+${moleScoreAdd.toLocaleString()}pt ／ 特別予算+${moleBudgetAdd} Cr】` : '';
+    if (directHits > 0) {
+      extraBanner += `\n🎯 【防諜査問・摘発成功！】司令官の直接告発により内通者${directHits}名を現行犯拘束！ 現場の士気が高揚しました！ ${bonusNote}`;
+    }
+    if (falseAccusations > 0) {
+      extraBanner += `\n💀 【痛恨の冤罪ペナルティ】無実の部下${falseAccusations}名を誤告発！ 本人はOP-06で命令完全拒否となり、全部隊の信頼が激減しました……。`;
+    }
+    if (caughtActive.length > 0) {
+      extraBanner += `\n🕵️ 【内通者逃亡・自動拘束】見落としていた現役の ${caughtActive.join('・')} が逃亡・拘束されました（予備プールから緊急補充済み）。`;
+    }
+    if (caughtBench.length > 0) {
+      extraBanner += `\n🕵️ 【事前排除成功】控えへ外していた ${caughtBench.join('・')} も内通者と判明し拘束されました！ ${directHits === 0 ? bonusNote : ''}`;
+    }
+    if (caughtPoolOnly.length > 0) {
+      extraBanner += `\n🕵️ 【予備プール防諜掃討】未登用のまま潜伏していた内通者（${caughtPoolOnly.join('・')}）も同時拘束されました。`;
+    }
+    if (camp.difficulty === 'hard' && camp.roster.hqOfficers.some(o => o.isNepotismSon)) {
+      extraBanner += `\n👑 【ご子息・衝撃の居座り】九条 麗司「えっ、新政権が敵スパイ！？ ボクのお父様は旧政権派の国防大臣だから全然関係ないっすよ〜！ 最終決戦もボクが火力参謀で最後まで一緒っすね♪」`;
+    }
+    camp.lastPoliticalBanner = (camp.lastPoliticalBanner || '') + extraBanner;
+    camp.pendingInquisition = false;
+    camp.inquisitionDone = true;
+
+    return {
+      verdicts: verdicts,
+      directHits: directHits,
+      falseAccusations: falseAccusations,
+      caughtActive: caughtActive,
+      caughtBench: caughtBench,
+      caughtPoolOnly: caughtPoolOnly,
+      moleScoreAdd: moleScoreAdd,
+      moleBudgetAdd: moleBudgetAdd
+    };
+  }
+
+  // エンディング用：最終編成メンバーの個別後日談（1〜2行）を動的生成
+  function buildOfficerEpilogue(o) {
+    if (!o) return '';
+    if (o.falseAccused) {
+      return 'OP-05後の冤罪査問に深く失望し、戦後は司令官と一切口を利かないまま他旅団へ転属。30年満期まで黙々と勤務を続ける道を選んだ。';
+    }
+    if (o.isNepotismSon) {
+      return '『首都防衛の立役者』としてSNSで華々しく凱旋し、さらに上位の市民佐官へスピード栄転。なお就任初日に広報用ドローンを墜落させている。';
+    }
+    if (o.hqAwakened) {
+      return '前線でのトラウマを乗り越え、本部参謀として才能を開花。戦後は司令官の『閻魔帳』運用法をまとめた非公式教本を同期へ密かに配っている。';
+    }
+    const name = o.name || '';
+    const high = (o.trust || 65) >= 72;
+    const low = (o.trust || 65) < 45;
+    if (name.includes('神崎')) {
+      return high
+        ? '廃棄指定の機密歴史アーカイブを独断で電子退避させ、戦後査問会では司令官を援護する通信ログを突きつけた。'
+        : '戦後も淡々と情報分析室に残り、膨大な通信ログの矛盾を追い続けている。時折、司令官の閻魔帳の精度を懐かしむことがあるという。';
+    }
+    if (name.includes('黒田')) {
+      return high
+        ? '「あの司令官の下ならもう一戦やってもいい」と豪語し、戦後は前線教導隊の鬼教官に就任。口癖は『教科書より閻魔帳を信じろ』。'
+        : '戦後も変わらぬ切り込み隊長として前線部隊を率い、上層部の机上論に悪態をつき続けている。';
+    }
+    if (name.includes('橘')) {
+      return high
+        ? '寡黙なまま最優秀偵察隊長として君臨し、査問会には詳細な前線座標データを無言で提出して司令官の背中を支えた。'
+        : '戦後も感情を挟まぬ正確な視認報告を続け、後進の偵察兵を静かに育てている。';
+    }
+    if (name.includes('真田')) {
+      return high
+        ? '「無理は嘘つきの言葉！」と笑いながら傷ついた部隊を再建。戦後は司令官と飲みにいく日を心待ちにしている。'
+        : '戦後も相変わらずの根性論で部下を鼓舞しつつ、予算不足の現場を笑顔で乗り切っている。';
+    }
+    if (name.includes('桐生')) {
+      return high
+        ? '「……認める、あの司令官の判断だけは俺の計算を超えていた」と珍しく兜を脱ぎ、戦後は参謀本部で現場予算の確保へ奔走している。'
+        : '戦後も厳格な完璧主義を貫き、参謀本部で次期防衛計画の数値策定にあたっている。';
+    }
+    if (name.includes('前田')) {
+      return high
+        ? '「いや〜生き残って良かったっすね司令官！」と相変わらずコーヒーを淹れつつ、裏では査問会対策の噂話をちゃっかり集めてきてくれた。'
+        : '戦後もマイペースに電子管制室でコーヒーを飲みながら、定年と30年満期までの日々を数えている。';
+    }
+    if (name.includes('阿部') || name.includes('伊達')) {
+      return high
+        ? '気の短さや先走り癖は相変わらずだが、「あの司令官が呼ぶならいつでも砲を向ける」と戦後も周囲へ語っている。'
+        : '戦後も手続きを嫌う現場主義のまま、上層部の通達を煙に巻きながら前線を守っている。';
+    }
+    if (name.includes('鈴木')) {
+      return high
+        ? '激戦を生き抜いたことで図上演習だけの優等生を脱皮。戦後は司令官から学んだ実戦指揮を士官学校の後輩へ語り継いでいる。'
+        : '戦後は実戦の重みを噛み締めながら、教導隊で基礎戦術の整理に励んでいる。';
+    }
+    if (low) {
+      return '戦時中のしこりが消えず、戦後は静かに他部隊への異動願を提出した。';
+    }
+    if (o.promoted && high) {
+      return '激戦での昇進を糧に、戦後は旅団の新たな中核として現場を支え続けている。30年満期の『負債免除』まであと一歩だ。';
+    }
+    if (high) {
+      return '司令官への厚い信頼を胸に、戦後も前線で粘り強く職務を全うしている。';
+    }
+    return '戦後もそれぞれの持ち場で、腐敗した上層部に呆れつつ連邦の防衛線を守り続けている。';
+  }
+
   return {
     UNIT_CATALOG: UNIT_CATALOG,
     MAPS: MAPS,
@@ -1894,6 +2109,7 @@ window.CIC.Campaign = (function () {
     applyStageStartPolitics: applyStageStartPolitics,
     getStageBriefingDialogues: getStageBriefingDialogues,
     calculateCampaignFinalScore: calculateCampaignFinalScore,
+    buildOfficerEpilogue: buildOfficerEpilogue,
     buildAppraisalCandidates: buildAppraisalCandidates,
     generateAppraisalAdvice: generateAppraisalAdvice,
     applyAppraisalResults: applyAppraisalResults,
@@ -1905,6 +2121,8 @@ window.CIC.Campaign = (function () {
     setRelation: setRelation,
     getRelation: getRelation,
     prepareIntermission: prepareIntermission,
+    getInquisitionCandidates: getInquisitionCandidates,
+    resolveInquisition: resolveInquisition,
     promoteOfficer: promoteOfficer,
     swapOfficers: swapOfficers,
     recruitFromPool: recruitFromPool

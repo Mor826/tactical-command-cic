@@ -2,11 +2,22 @@
 window.CIC = window.CIC || {};
 
 window.CIC.Render = (function () {
+  const LOGICAL_W = 800;
+  const LOGICAL_H = 520;
+
   function drawTacticalMap(canvas, sim, options) {
     if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(LOGICAL_W * dpr);
+    const targetH = Math.round(LOGICAL_H * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
     const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = LOGICAL_W;
+    const h = LOGICAL_H;
     const opt = options || {};
     const mode = opt.mode || 'cic'; // 'cic' | 'truth' | 'overlay'
     const snap = opt.snapshot || null;

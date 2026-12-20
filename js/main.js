@@ -118,6 +118,15 @@ window.CIC = window.CIC || {};
     enmaTagPicker: document.getElementById('enmaTagPicker'),
     enmaStars: document.getElementById('enmaStars'),
     enmaMemo: document.getElementById('enmaMemo'),
+    enmaClipsBox: document.getElementById('enmaClipsBox'),
+    inquisitionOverlay: document.getElementById('inquisitionOverlay'),
+    inquisitionCountBadge: document.getElementById('inquisitionCountBadge'),
+    inquisitionIntro: document.getElementById('inquisitionIntro'),
+    inquisitionList: document.getElementById('inquisitionList'),
+    inquisitionResultBox: document.getElementById('inquisitionResultBox'),
+    btnInquisitionSkip: document.getElementById('btnInquisitionSkip'),
+    btnInquisitionSubmit: document.getElementById('btnInquisitionSubmit'),
+    btnInquisitionDone: document.getElementById('btnInquisitionDone'),
     btnSaveEnma: document.getElementById('btnSaveEnma'),
     btnCloseEnma: document.getElementById('btnCloseEnma'),
     aarOverlay: document.getElementById('aarOverlay'),
@@ -314,7 +323,7 @@ window.CIC = window.CIC || {};
     const bodyEl = document.getElementById('archiveBody');
     const noteEl = document.getElementById('archiveEditionNote');
     const pdfBtn = document.getElementById('btnPrintArchivePdf');
-    const lvLabels = ['未開示', 'Lv.1（EASYクリア：第0〜2章 開示）', 'Lv.2（NORMALクリア：第0〜4章 開示）', 'Lv.3（HARDクリア：全7章 完全開示）'];
+    const lvLabels = ['未開示', 'Lv.1（EASYクリア：第0〜2章 開示）', 'Lv.2（NORMALクリア：第0〜4章 開示）', 'Lv.3（全7章 完全開示）'];
     if (noteEl) noteEl.textContent = `現在のクリアランス：${lvLabels[lv] || lvLabels[0]} ／ ${window.CIC.Archive.EDITION_NOTE || ''}`;
     if (pdfBtn) pdfBtn.textContent = lv >= 3 ? '🖨 全7章をPDF保存 / 印刷' : '🖨 解放済みの章をPDF保存 / 印刷';
     if (tabsEl) {
@@ -326,13 +335,16 @@ window.CIC = window.CIC || {};
     if (bodyEl) {
       const locked = lv < (target.reqLevel || 1);
       if (locked) {
+        const reqCondText = target.reqLevel >= 3
+          ? 'HARDクリア ／ NORMAL全6勝または防諜成功 ／ 累計2周完走のいずれか'
+          : `${target.reqLabel || 'NORMAL'} 難易度クリア`;
         bodyEl.innerHTML = `
           <h2>🔒 ${target.title}</h2>
           <div class="archive-stamp">CLASSIFIED ／ セキュリティクリアランス不足</div>
           <div style="padding:18px;background:rgba(15,23,42,0.85);border:1px dashed #ef4444;border-radius:6px;margin-top:10px;line-height:1.8;">
             <div style="color:#64748b;letter-spacing:0.08em;margin-bottom:8px;">████████████████████████████████████████</div>
-            <p style="color:#fecaca;font-weight:bold;margin:0 0 6px;">この章の閲覧には【${target.reqLabel || 'HARD'} 難易度クリア】（クリアランス Lv.${target.reqLevel}）が必要です。</p>
-            <p style="color:#94a3b8;font-size:12px;margin:0;">EASYクリアで第0〜2章、NORMALクリアで第3〜4章、HARDクリアで第5〜6章（完全版）が順次開示されます。</p>
+            <p style="color:#fecaca;font-weight:bold;margin:0 0 6px;">この章の閲覧には【${reqCondText}】（クリアランス Lv.${target.reqLevel}）が必要です。</p>
+            <p style="color:#94a3b8;font-size:12px;margin:0;">EASYクリアで第0〜2章、NORMALクリアで第3〜4章、HARDクリア（またはNORMAL全6勝・防諜成功／累計2周完走）で第5〜6章（完全版）が順次開示されます。</p>
             <div style="color:#64748b;letter-spacing:0.08em;margin-top:8px;">████████████████████████████████████████</div>
           </div>
         `;
@@ -522,13 +534,13 @@ window.CIC = window.CIC || {};
     els.uiQueueLen.textContent = `待機: ${s.commandQueue.length}件`;
 
     els.btnArtillery.disabled = s.artilleryAmmo <= 0 || s.artilleryCooldown > 0;
-    els.btnArtillery.textContent = s.artilleryCooldown > 0 ? `🎯砲撃(${Math.ceil(s.artilleryCooldown)}s)` : `🎯砲撃支援(${s.artilleryAmmo})`;
+    els.btnArtillery.textContent = s.artilleryCooldown > 0 ? `🎯砲撃(${Math.ceil(s.artilleryCooldown)}s) [Q]` : `🎯砲撃(${s.artilleryAmmo}) [Q]`;
     els.btnRecon.disabled = s.reconCooldown > 0;
-    els.btnRecon.textContent = s.reconCooldown > 0 ? `📡偵察(${Math.ceil(s.reconCooldown)}s)` : `📡偵察集中`;
+    els.btnRecon.textContent = s.reconCooldown > 0 ? `📡偵察(${Math.ceil(s.reconCooldown)}s) [W]` : `📡偵察 [W]`;
     els.btnEccm.disabled = s.eccmCooldown > 0;
-    els.btnEccm.textContent = s.time < s.eccmActiveUntil ? `🔐ECCM稼働中` : (s.eccmCooldown > 0 ? `🔐ECCM(${Math.ceil(s.eccmCooldown)}s)` : `🔐暗号切替`);
+    els.btnEccm.textContent = s.time < s.eccmActiveUntil ? `🔐ECCM稼働中 [E]` : (s.eccmCooldown > 0 ? `🔐ECCM(${Math.ceil(s.eccmCooldown)}s) [E]` : `🔐暗号切替 [E]`);
     els.btnReserve.disabled = s.reserveCount <= 0;
-    els.btnReserve.textContent = `🛡予備隊投入(${s.reserveCount})`;
+    els.btnReserve.textContent = `🛡予備隊(${s.reserveCount}) [R]`;
 
     const selU = s.units.find(u => u.id === s.selectedUnitId);
     els.uiSelectedHint.textContent = selU ? `選択部隊: ${selU.name}(${selU.officer.name})` : '';
@@ -560,8 +572,8 @@ window.CIC = window.CIC || {};
       return;
     }
 
-    // 決裁カード構成（ID・申請元タグ）が変わっていなければDOM破棄せず、残り秒数だけ部分更新（クリック取りこぼし完全防止！）
-    const structKey = decs.map(d => `${d.id}_${d.senderOfficer ? (d.senderOfficer.notes.tags || []).join(',') : ''}`).join('|');
+    // 決裁カード構成（ID・申請元タグ・裏取り状態）が変わっていなければDOM破棄せず、残り秒数だけ部分更新（クリック取りこぼし完全防止！）
+    const structKey = decs.map(d => `${d.id}_${d.verifying ? 'V' : ''}${d.verified ? 'D' : ''}_${d.senderOfficer ? (d.senderOfficer.notes.tags || []).join(',') : ''}`).join('|');
     if (!force && lastRenderedDecisionKey === structKey) {
       decs.forEach((d) => {
         const rem = Math.max(0, Math.ceil(d.expiresAt - sim.state.time));
@@ -592,7 +604,11 @@ window.CIC = window.CIC || {};
             <button class="btn primary btn-xs" data-dec="${d.id}" data-act="approve">承認</button>
             <button class="btn danger btn-xs" data-dec="${d.id}" data-act="reject">却下</button>
             <button class="btn warn btn-xs" data-dec="${d.id}" data-act="counter_fake" title="敵の偽無線と断定し逆探知カウンター（当たれば大戦果、本物誤認で信頼激減）">🎯偽無線断定</button>
-            ${d.onVerify ? `<button class="btn btn-xs" data-dec="${d.id}" data-act="verify">裏取り調査</button>` : ''}
+            ${d.onVerify ? (d.verified
+              ? `<button class="btn btn-xs" disabled style="opacity:0.65;">裏取り済</button>`
+              : (d.verifying
+                ? `<button class="btn btn-xs" disabled style="opacity:0.75;">調査中…</button>`
+                : `<button class="btn btn-xs" data-dec="${d.id}" data-act="verify">裏取り調査</button>`)) : ''}
           </div>
         </div>
       `;
@@ -675,7 +691,8 @@ window.CIC = window.CIC || {};
     const dockKey = `${s.selectedUnitId}|` + s.units.map(u => `${u.id}:${u.alive ? 1 : 0}:${u.pHpPct}:${u.pAmmoPct}:${u.pStatus}:${u.stance}:${u.officer.trust}:${(u.officer.notes.tags || []).join(',')}`).join(';');
     if (!force && dockKey === lastRenderedDockKey) return;
     lastRenderedDockKey = dockKey;
-    els.unitDock.innerHTML = s.units.map((u) => {
+    els.unitDock.classList.toggle('dock-two-row', s.units.length >= 7);
+    els.unitDock.innerHTML = s.units.map((u, uIdx) => {
       const sel = s.selectedUnitId === u.id ? 'selected' : '';
       const dead = !u.alive ? 'dead' : '';
       const badges = renderTagBadges(u.officer);
@@ -706,7 +723,7 @@ window.CIC = window.CIC || {};
             <div data-off="${u.officer.id}" title="クリックで閻魔帳を開く">${getPortrait(u.officer, 34)}</div>
             <div style="flex:1;min-width:0;">
               <div class="unit-head">
-                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.icon || ''} ${u.name}${tierTag}</span>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span class="kbd-slot">${uIdx + 1}</span>${u.icon || ''} ${u.name}${tierTag}</span>
                 <span style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
                   ${statusBadge}
                   <span style="color:#94a3b8;font-size:10px;">${u.alive ? stanceTxt : '途絶'}</span>
@@ -766,6 +783,17 @@ window.CIC = window.CIC || {};
     els.enmaPortrait.innerHTML = getPortrait(off, 58);
     els.enmaHeaderInfo.innerHTML = `現職：<strong>${off.slotLabel || '予備役'}</strong> ／ 年齢：${off.age}歳<br>出身：${off.bio.academy}`;
     els.enmaBossComment.textContent = off.bio.bossComment;
+
+    if (els.enmaClipsBox) {
+      const clips = (campaign && campaign.intelClips && Array.isArray(campaign.intelClips[off.id])) ? campaign.intelClips[off.id] : [];
+      if (clips.length === 0) {
+        els.enmaClipsBox.innerHTML = '<span style="color:#64748b;">今周回の注目発言・行動ログはまだ記録されていません。</span>';
+      } else {
+        els.enmaClipsBox.innerHTML = clips.map(c =>
+          `<div class="enma-clip-item"><span style="color:#fbbf24;font-weight:bold;">[${escapeHtml(c.stage)}]</span> ${escapeHtml(c.text)}</div>`
+        ).join('');
+      }
+    }
 
     els.enmaCareerBody.innerHTML = off.bio.history.map(h => `
       <tr>
@@ -981,6 +1009,96 @@ window.CIC = window.CIC || {};
     }).join('');
   }
 
+  let inquisitionSelectedIds = [];
+  function openInquisitionModal() {
+    if (!campaign || !els.inquisitionOverlay) return;
+    inquisitionSelectedIds = [];
+    const cands = window.CIC.Campaign.getInquisitionCandidates(campaign);
+    els.inquisitionIntro.classList.remove('hidden');
+    els.inquisitionList.classList.remove('hidden');
+    els.inquisitionResultBox.classList.add('hidden');
+    els.inquisitionResultBox.innerHTML = '';
+    els.btnInquisitionSkip.classList.remove('hidden');
+    els.btnInquisitionSubmit.classList.remove('hidden');
+    els.btnInquisitionSubmit.disabled = true;
+    els.btnInquisitionDone.classList.add('hidden');
+    els.inquisitionCountBadge.textContent = '選択中: 0 / 最大2名';
+
+    els.inquisitionList.innerHTML = cands.map((item) => {
+      const o = item.officer;
+      const tagsHtml = renderTagBadges(o);
+      const clipHtml = item.clips.length > 0
+        ? item.clips.slice(-2).map(c => `<div style="font-size:10px;color:#fde68a;margin-top:2px;">[${escapeHtml(c.stage)}] ${escapeHtml(c.text)}</div>`).join('')
+        : `<div style="font-size:10px;color:#64748b;margin-top:2px;">注目発言クリップなし</div>`;
+      return `
+        <div class="inq-card" data-inq-id="${o.id}">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div>${getPortrait(o, 40)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:bold;font-size:12px;color:#f8fafc;">${escapeHtml(o.rank)} ${escapeHtml(o.name)} ${tagsHtml}</div>
+              <div style="font-size:10.5px;color:#93c5fd;">${escapeHtml(item.statusLabel)} ／ クリップ ${item.clips.length}件</div>
+            </div>
+          </div>
+          ${clipHtml}
+        </div>
+      `;
+    }).join('');
+    els.inquisitionOverlay.classList.remove('hidden');
+  }
+
+  function runInquisitionVerdict(accusedIds) {
+    const res = window.CIC.Campaign.resolveInquisition(campaign, accusedIds);
+    if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
+    els.inquisitionIntro.classList.add('hidden');
+    els.inquisitionList.classList.add('hidden');
+    els.btnInquisitionSkip.classList.add('hidden');
+    els.btnInquisitionSubmit.classList.add('hidden');
+    els.btnInquisitionDone.classList.remove('hidden');
+
+    let html = '';
+    if (res.verdicts.length === 0) {
+      html += `<div class="inq-verdict-card" style="background:#0f172a;border:1px solid #475569;"><strong>🤔 指名を見送りました</strong><br>憲兵隊による自動摘発・事後検証へ移行します。</div>`;
+    } else {
+      res.verdicts.forEach((v) => {
+        if (v.hit) {
+          if (window.CIC.Audio) window.CIC.Audio.victoryFanfare();
+          html += `
+            <div class="inq-verdict-card hit">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;">
+                ${getPortrait(v.officer, 44, 'panic')}
+                <div><strong style="color:#4ade80;font-size:13px;">🎯 摘発的中！ ${escapeHtml(v.officer.rank)} ${escapeHtml(v.officer.name)} は新政権の内通者だった！</strong><br><span style="font-size:11px;color:#bbf7d0;">防諜ボーナス +1,500pt ／ 特別予算 +250 Cr ／ 全現役信頼 +8</span></div>
+              </div>
+              <div style="color:#e2e8f0;">${escapeHtml(v.denialLine)}</div>
+              <div style="color:#93c5fd;margin-top:4px;">${escapeHtml(v.evidenceLine)}</div>
+              <div style="color:#fca5a5;margin-top:4px;font-weight:bold;">${escapeHtml(v.confessionLine)}</div>
+            </div>
+          `;
+        } else {
+          if (window.CIC.Audio) window.CIC.Audio.urgentAlert();
+          html += `
+            <div class="inq-verdict-card miss">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;">
+                ${getPortrait(v.officer, 44, 'angry')}
+                <div><strong style="color:#f87171;font-size:13px;">💀 痛恨の冤罪！ ${escapeHtml(v.officer.rank)} ${escapeHtml(v.officer.name)} は潔白だった！</strong><br><span style="font-size:11px;color:#fecaca;">本人の信頼は底へ暴落（OP-06で命令完全拒否！）／ 全現役メンバーの信頼 -12</span></div>
+              </div>
+              <div style="color:#fca5a5;font-weight:bold;">${escapeHtml(v.protestLine)}</div>
+              <div style="color:#fde68a;margin-top:4px;">${escapeHtml(v.clearedLine)}</div>
+            </div>
+          `;
+        }
+      });
+    }
+    if (res.caughtActive.length > 0 || res.caughtBench.length > 0 || res.caughtPoolOnly.length > 0) {
+      html += `<div style="background:#0b1726;border:1px solid #334155;border-radius:5px;padding:8px 10px;font-size:11.5px;color:#cbd5e1;line-height:1.6;">`;
+      if (res.caughtActive.length > 0) html += `🕵️ 未摘発だった現役内通者 <strong>${escapeHtml(res.caughtActive.join('・'))}</strong> が逃亡・拘束されました（予備プールから補充済み）。<br>`;
+      if (res.caughtBench.length > 0) html += `🕵️ 事前に控えへ外していた <strong>${escapeHtml(res.caughtBench.join('・'))}</strong> も内通者と判明し拘束されました！<br>`;
+      if (res.caughtPoolOnly.length > 0) html += `🕵️ 予備プール潜伏中の内通者（${escapeHtml(res.caughtPoolOnly.join('・'))}）も同時拘束されました。`;
+      html += `</div>`;
+    }
+    els.inquisitionResultBox.innerHTML = html;
+    els.inquisitionResultBox.classList.remove('hidden');
+  }
+
   // ==================== インターミッション画面 ====================
   function openIntermission() {
     const ev = sim.computeAarEvaluation();
@@ -998,6 +1116,12 @@ window.CIC = window.CIC || {};
     els.appraisalOverlay.classList.add('hidden');
     els.intermissionOverlay.classList.remove('hidden');
     renderIntermission();
+
+    // OP-05終了後（OP-06突入前）：緊急防諜査問（内通者告発）モーダルを発火
+    if (campaign && campaign.pendingInquisition && els.inquisitionOverlay) {
+      openInquisitionModal();
+      return;
+    }
 
     // 初回（OP-01終了後）インターミッション実践ガイド：レーダー・補給車の増設を体験誘導
     if (campaign && campaign.stageIndex === 0 && !campaign.tutIntermissionShown) {
@@ -1384,26 +1508,37 @@ window.CIC = window.CIC || {};
     if (!campaign.history.some(h => h.stageId === sim.state.stage.id)) {
       window.CIC.Campaign.prepareIntermission(campaign, sim, ev);
     }
-    // キャンペーン完走でHARD（地獄の中間管理職・人狼モード）を解放！
+    // キャンペーン完走でHARD（地獄の中間管理職・人狼モード）およびアーカイブを段階解放
     const wasHardUnlocked = window.CIC.Storage && window.CIC.Storage.isHardUnlocked ? window.CIC.Storage.isHardUnlocked() : true;
     const prevArchiveLv = (window.CIC.Storage && window.CIC.Storage.getArchiveClearance) ? window.CIC.Storage.getArchiveClearance() : 0;
     if (window.CIC.Storage && window.CIC.Storage.unlockHardMode) {
       window.CIC.Storage.unlockHardMode();
     }
+    const clearCount = (window.CIC.Storage && window.CIC.Storage.incrementClearCount)
+      ? window.CIC.Storage.incrementClearCount()
+      : 1;
+    const finalSummary = window.CIC.Campaign.calculateCampaignFinalScore(campaign);
     const diffNow = (campaign && campaign.difficulty) || 'normal';
-    const earnedArchLv = diffNow === 'hard' ? 3 : (diffNow === 'normal' ? 2 : 1);
+    const isLv3ByHard = diffNow === 'hard';
+    const isLv3ByNormal = diffNow === 'normal' && (finalSummary.wins >= 6 || (campaign.moleBonusScore || 0) > 0);
+    const isLv3ByReplay = clearCount >= 2;
+    const earnedArchLv = (isLv3ByHard || isLv3ByNormal || isLv3ByReplay)
+      ? 3
+      : (diffNow === 'normal' ? 2 : 1);
     const newArchiveLv = (window.CIC.Storage && window.CIC.Storage.grantArchiveClearance)
       ? window.CIC.Storage.grantArchiveClearance(earnedArchLv)
       : Math.max(prevArchiveLv, earnedArchLv);
     const justUnlockedHard = !wasHardUnlocked;
     const justRaisedArchive = newArchiveLv > prevArchiveLv;
     const isArchiveAvailable = newArchiveLv >= 1;
+    const lv3Reason = isLv3ByHard
+      ? 'HARD完走'
+      : (isLv3ByNormal ? 'NORMAL優秀戦績（全勝／防諜成功）' : (isLv3ByReplay ? `累計${clearCount}周完走` : 'クリアランス達成'));
     const archUnlockText = newArchiveLv >= 3
-      ? '📂 【機密クリアランス最高位 Lv.3 達成】HARD完走！『独立市民連邦（CIC）機密歴史アーカイブ』全7章が完全開示されました！'
+      ? `📂 【機密クリアランス最高位 Lv.3 達成】${lv3Reason}！『独立市民連邦（CIC）機密歴史アーカイブ』全7章が完全開示されました！`
       : (newArchiveLv === 2
-        ? '📂 【機密クリアランス Lv.2 昇格】NORMAL完走！『機密歴史アーカイブ』第0〜4章が開示されました！（第5〜6章はHARDクリアで完全開示）'
-        : '📂 【機密クリアランス Lv.1 付与】EASY完走！『機密歴史アーカイブ』第0〜2章が開示されました！（NORMAL / HARDクリアで続きが解放）');
-    const finalSummary = window.CIC.Campaign.calculateCampaignFinalScore(campaign);
+        ? '📂 【機密クリアランス Lv.2 昇格】NORMAL完走！『機密歴史アーカイブ』第0〜4章が開示されました！（第5〜6章はHARDクリア／NORMAL全勝・防諜成功／累計2周完走で完全開示）'
+        : '📂 【機密クリアランス Lv.1 付与】EASY完走！『機密歴史アーカイブ』第0〜2章が開示されました！（NORMALクリア／累計2周完走等で続きが解放）');
     if (window.CIC.Online) {
       window.CIC.Online.trackEvent('ending_reached', {
         difficulty: (campaign && campaign.difficulty) || 'normal',
@@ -1458,15 +1593,21 @@ window.CIC = window.CIC || {};
     `).join('');
 
     const allRoster = campaign.roster.fieldOfficers.concat(campaign.roster.hqOfficers);
-    const enmaCards = allRoster.map(o => `
-      <div class="im-card" style="display:flex;gap:8px;align-items:center;">
+    const enmaCards = allRoster.map(o => {
+      const epilogueLine = (window.CIC.Campaign && window.CIC.Campaign.buildOfficerEpilogue)
+        ? window.CIC.Campaign.buildOfficerEpilogue(o)
+        : '';
+      return `
+      <div class="im-card" style="display:flex;gap:8px;align-items:flex-start;">
         ${getPortrait(o, 36)}
         <div style="flex:1;min-width:0;">
           <div style="font-weight:bold;color:#fff;">${o.slotLabel} — ${o.rank} ${o.name}${renderTagBadges(o)}</div>
           <div style="font-size:10.5px;color:#cbd5e1;">${o.notes.memo ? `📓 ${escapeHtml(o.notes.memo)}` : '<span style="color:#64748b;">(閻魔帳メモなし)</span>'}</div>
+          ${epilogueLine ? `<div style="font-size:10.5px;color:#fde68a;margin-top:3px;line-height:1.45;">📖 ${escapeHtml(epilogueLine)}</div>` : ''}
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     els.endingBody.innerHTML = `
       ${justUnlockedHard ? `<div style="background:linear-gradient(90deg,#581c87,#9f1239);border:1px solid #f472b6;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;">🔥 【新難易度解放】初回クリア達成！ タイトル画面で「HARD（地獄の中間管理職・人狼モード）」が選択可能になりました！</div>` : ''}
@@ -1528,7 +1669,7 @@ window.CIC = window.CIC || {};
       </div>
       <div style="margin:10px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #dc2626;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div style="flex:1;min-width:260px;font-size:11.5px;color:#cbd5e1;line-height:1.6;">
-          <div style="color:#fca5a5;font-weight:bold;margin-bottom:2px;">📜 歴史の余韻 — 150年前の分岐点</div>
+          <div style="color:#fca5a5;font-weight:bold;margin-bottom:2px;">📜 戦後査問会の顛末 ＆ 歴史の余韻</div>
           <div>${finalSummary.worldlineNote || ''}</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
@@ -1541,8 +1682,8 @@ window.CIC = window.CIC || {};
         <thead><tr><th>作戦</th><th>作戦名</th><th>結果</th><th>ランク</th><th>作戦称号</th><th>撃破(申告)</th><th>誤射</th></tr></thead>
         <tbody>${histRows}</tbody>
       </table>
-      <h3>最終編成メンバー ＆ あなたの閻魔帳（※隠し数値は永遠に非公開）</h3>
-      <div class="im-grid-2" style="max-height:190px;overflow-y:auto;">${enmaCards}</div>
+      <h3>最終編成メンバー後日談 ＆ あなたの閻魔帳（※隠し数値は永遠に非公開）</h3>
+      <div class="im-grid-2" style="max-height:240px;overflow-y:auto;">${enmaCards}</div>
     `;
 
     const btnReg = document.getElementById('btnRegisterRanking');
@@ -1786,12 +1927,12 @@ window.CIC = window.CIC || {};
         badge: '⏸ 戦術ポーズ中 — 第4作戦 新政権制約',
         title: '⛽ 新政権「燃料節約令」＆ 内通者の気配に注意',
         speakerOfficer: intelOff,
-        quote: '新政権から「燃料節約令」が発令されました。重装備の燃料消費が跳ね上がります。……それと司令官、政府の通達タイミングと敵の攻勢が妙に噛み合っています。味方内の不審な言動にもご注目を。',
+        quote: '新政権から「燃料節約令」が発令されました。戦車・自走砲の出撃や砲撃支援に重い予算ペナルティが科されます。……それと司令官、政府の通達タイミングと敵の攻勢が妙に噛み合っています。味方内の不審な言動にもご注目を。',
         highlightIds: ['panelCenter', 'unitDock'],
         doneLabel: '了解、作戦を開始する！ ▶',
         bodyHtml: `
           <ul>
-            <li><strong>燃料節約令の影響：</strong>戦車・自走砲などの重装備は燃料消費が激増します。こまめに左端の<strong>HQへ交代</strong>させるか、<strong>軽武装・補給車</strong>を活かしましょう。</li>
+            <li><strong>燃料節約令の影響：</strong><strong>戦車・自走砲の出撃（1隊 -120 Cr）</strong>および<strong>司令部の面制圧砲撃（1回 -35 Cr）</strong>に予算ペナルティが科されます（※戦前インターミッションでの軽武装換装が有効）。</li>
             <li><strong>内通者の炙り出し：</strong>不自然な火消し発言やサボタージュをする部下がいないか、右側ログを観察して<strong>「閻魔帳」に「内通疑惑」マーク</strong>を残しておきましょう！</li>
           </ul>
         `
@@ -2333,11 +2474,78 @@ window.CIC = window.CIC || {};
       });
     }
 
-    // Spaceキーで戦術ポーズ
+    if (els.inquisitionList) {
+      els.inquisitionList.addEventListener('click', (e) => {
+        const card = e.target.closest('.inq-card');
+        if (!card) return;
+        const oid = card.dataset.inqId;
+        const idx = inquisitionSelectedIds.indexOf(oid);
+        if (idx >= 0) {
+          inquisitionSelectedIds.splice(idx, 1);
+          card.classList.remove('selected');
+        } else {
+          if (inquisitionSelectedIds.length >= 2) {
+            if (window.CIC.Audio) window.CIC.Audio.warn();
+            return;
+          }
+          inquisitionSelectedIds.push(oid);
+          card.classList.add('selected');
+        }
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        els.inquisitionCountBadge.textContent = `選択中: ${inquisitionSelectedIds.length} / 最大2名`;
+        els.btnInquisitionSubmit.disabled = inquisitionSelectedIds.length === 0;
+        els.btnInquisitionSubmit.textContent = inquisitionSelectedIds.length > 0
+          ? `🚨 選択した${inquisitionSelectedIds.length}名を告発する`
+          : '🚨 選択した容疑者を告発する';
+      });
+    }
+    if (els.btnInquisitionSkip) {
+      els.btnInquisitionSkip.addEventListener('click', () => {
+        runInquisitionVerdict([]);
+      });
+    }
+    if (els.btnInquisitionSubmit) {
+      els.btnInquisitionSubmit.addEventListener('click', () => {
+        if (inquisitionSelectedIds.length === 0) return;
+        runInquisitionVerdict(inquisitionSelectedIds.slice());
+      });
+    }
+    if (els.btnInquisitionDone) {
+      els.btnInquisitionDone.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        els.inquisitionOverlay.classList.add('hidden');
+        renderIntermission();
+      });
+    }
+
+    // キーボードショートカット（Space:ポーズ / 1-8:部隊選択 / Q,W,E,R:アセット / A,S,D:移動姿勢 / Z,X:倍速 / Esc:解除・閉じる）
     window.addEventListener('keydown', (e) => {
-      if (
-        e.code === 'Space' &&
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      // Escape: ターゲットモード解除、または閲覧系モーダルを閉じる
+      if (e.code === 'Escape') {
+        if (sim && sim.state.pendingMapAction) {
+          e.preventDefault();
+          sim.state.pendingMapAction = null;
+          renderTopMetrics();
+          return;
+        }
+        const closables = [
+          els.enmaOverlay, els.helpOverlay, els.galleryOverlay, els.rankingOverlay,
+          document.getElementById('archiveOverlay'), els.debugOverlay
+        ];
+        const openModal = closables.find(el => el && !el.classList.contains('hidden'));
+        if (openModal) {
+          e.preventDefault();
+          openModal.classList.add('hidden');
+        }
+        return;
+      }
+
+      const inBattle =
         sim &&
+        !sim.state.finished &&
         els.titleOverlay.classList.contains('hidden') &&
         els.galleryOverlay.classList.contains('hidden') &&
         els.enmaOverlay.classList.contains('hidden') &&
@@ -2349,11 +2557,46 @@ window.CIC = window.CIC || {};
         (!els.endingOverlay || els.endingOverlay.classList.contains('hidden')) &&
         (!els.tacticalPopupOverlay || els.tacticalPopupOverlay.classList.contains('hidden')) &&
         (!els.debugOverlay || els.debugOverlay.classList.contains('hidden')) &&
-        els.intermissionOverlay.classList.contains('hidden') &&
-        !sim.state.finished
-      ) {
+        els.intermissionOverlay.classList.contains('hidden');
+      if (!inBattle) return;
+
+      if (e.code === 'Space') {
         e.preventDefault();
         sim.state.paused = !sim.state.paused;
+        renderTopMetrics();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // 1〜8キー：該当スロットの部隊を選択
+      const digitMatch = /^Digit([1-8])$/.exec(e.code);
+      if (digitMatch) {
+        const idx = parseInt(digitMatch[1], 10) - 1;
+        const targetUnit = sim.state.units[idx];
+        if (targetUnit) {
+          e.preventDefault();
+          sim.state.selectedUnitId = targetUnit.id;
+          renderUnitDock();
+          renderLogs(true);
+          renderTopMetrics();
+        }
+        return;
+      }
+
+      const key = (e.key || '').toLowerCase();
+      if (key === 'q') { e.preventDefault(); els.btnArtillery.click(); }
+      else if (key === 'w') { e.preventDefault(); els.btnRecon.click(); }
+      else if (key === 'e') { e.preventDefault(); els.btnEccm.click(); }
+      else if (key === 'r') { e.preventDefault(); els.btnReserve.click(); }
+      else if (key === 'a') { e.preventDefault(); els.btnMoveAdvance.click(); }
+      else if (key === 's') { e.preventDefault(); els.btnMoveDefend.click(); }
+      else if (key === 'd') { e.preventDefault(); els.btnMoveRetreat.click(); }
+      else if (key === 'z' || key === 'x') {
+        e.preventDefault();
+        const speeds = [1, 2, 4];
+        const curIdx = Math.max(0, speeds.indexOf(sim.state.speed || 1));
+        const nextIdx = key === 'x' ? Math.min(speeds.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
+        sim.state.speed = speeds[nextIdx];
         renderTopMetrics();
       }
     });
@@ -2376,8 +2619,8 @@ window.CIC = window.CIC || {};
     function getCanvasCoords(e) {
       const rect = els.canvas.getBoundingClientRect();
       return {
-        x: ((e.clientX - rect.left) / rect.width) * els.canvas.width,
-        y: ((e.clientY - rect.top) / rect.height) * els.canvas.height
+        x: ((e.clientX - rect.left) / rect.width) * 800,
+        y: ((e.clientY - rect.top) / rect.height) * 520
       };
     }
 
@@ -2782,9 +3025,12 @@ window.CIC = window.CIC || {};
       if (!wasFinished && sim.state.finished) {
         showAarOverlay();
       }
-      window.CIC.Render.drawTacticalMap(els.canvas, sim, { mode: 'cic', hoverPos: hoverPos });
-
       uiAccum += dt;
+      const shouldRedraw = !sim.state.paused || hoverPos !== null || uiAccum >= 0.25;
+      if (shouldRedraw) {
+        window.CIC.Render.drawTacticalMap(els.canvas, sim, { mode: 'cic', hoverPos: hoverPos });
+      }
+
       if (uiAccum >= 0.25) {
         uiAccum = 0;
         renderTopMetrics();

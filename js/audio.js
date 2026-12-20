@@ -52,13 +52,17 @@ window.CIC.Audio = (function () {
     return true;
   }
 
+  const noiseBufferCache = {};
   function createNoiseBuffer(c, duration) {
+    const durKey = `${c.sampleRate}_${Math.round((duration || 0.06) * 1000)}`;
+    if (noiseBufferCache[durKey]) return noiseBufferCache[durKey];
     const bufferSize = Math.max(1, Math.floor(c.sampleRate * duration));
     const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
       data[i] = Math.random() * 2 - 1;
     }
+    noiseBufferCache[durKey] = buffer;
     return buffer;
   }
 

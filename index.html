@@ -85,14 +85,14 @@
       </div>
       <div class="action-toolbar">
         <span style="font-size:11px;color:#94a3b8;">司令部アセット:</span>
-        <button class="btn danger" id="btnArtillery">🎯砲撃支援</button>
-        <button class="btn primary" id="btnRecon">📡偵察集中</button>
-        <button class="btn" id="btnEccm">🔐暗号切替(ECCM)</button>
-        <button class="btn warn" id="btnReserve">🛡予備隊投入</button>
+        <button class="btn danger" id="btnArtillery" title="ショートカット: Q（Escで解除）">🎯砲撃支援 [Q]</button>
+        <button class="btn primary" id="btnRecon" title="ショートカット: W（Escで解除）">📡偵察集中 [W]</button>
+        <button class="btn" id="btnEccm" title="ショートカット: E">🔐暗号切替 [E]</button>
+        <button class="btn warn" id="btnReserve" title="ショートカット: R（Escで解除）">🛡予備隊 [R]</button>
         <span style="margin-left:auto;font-size:11px;color:#94a3b8;" id="uiSelectedHint">部隊選択中: 第1戦車中隊</span>
-        <button class="btn" id="btnMoveAdvance">進軍先指定</button>
-        <button class="btn" id="btnMoveDefend">防御先指定</button>
-        <button class="btn" id="btnMoveRetreat">後退先指定</button>
+        <button class="btn" id="btnMoveAdvance" title="ショートカット: A（1〜8キーで部隊選択）">進軍 [A]</button>
+        <button class="btn" id="btnMoveDefend" title="ショートカット: S">防御 [S]</button>
+        <button class="btn" id="btnMoveRetreat" title="ショートカット: D">後退 [D]</button>
       </div>
     </section>
 
@@ -151,7 +151,7 @@
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND: CIC</strong> v1.3.0</span>
+        <span><strong>TACTICAL COMMAND: CIC</strong> v1.4.0</span>
         <button class="btn" id="btnTitleHelp">📖 操作・ルールガイド</button>
         <button class="btn" id="btnTitleArchive" disabled style="border-color:#991b1b;color:#fca5a5;opacity:0.65;" title="EASY / NORMAL / HARD クリアに応じて機密歴史アーカイブが3段階で順次解放されます">🔒 ？？？（クリアで順次解放）</button>
         <button class="btn" id="btnExportSave" title="進行データ・共有閻魔帳・ランキングをJSONファイルへ保存">💾 バックアップ保存</button>
@@ -360,6 +360,9 @@
         <tbody id="enmaCareerBody"></tbody>
       </table>
 
+      <h3>🕵️ 今周回の注目発言・行動クリップ（自動記録）</h3>
+      <div id="enmaClipsBox" class="enma-clips-box"></div>
+
       <h3>あなたの閻魔帳（付箋タグはログ・部隊バーに即時反映）</h3>
       <div class="tag-picker" id="enmaTagPicker"></div>
       <div style="margin:8px 0;font-size:12px;">
@@ -369,6 +372,28 @@
       <textarea class="enma-memo" id="enmaMemo" placeholder="例：士官学校首席だが実戦でパニックになり過大報告する。砲撃要請は必ず裏取りすること！"></textarea>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
         <button class="btn primary" id="btnSaveEnma">閻魔帳を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OP-05終了後：緊急防諜査問（内通者告発）モーダル -->
+  <div class="overlay hidden" id="inquisitionOverlay" style="z-index: 145;">
+    <div class="modal wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h2 style="margin:0;color:#fca5a5;">🚨 緊急防諜査問 — 新政権内通者を名指しせよ</h2>
+        <span id="inquisitionCountBadge" style="font-size:12px;color:#fde68a;font-weight:bold;">選択中: 0 / 最大2名</span>
+      </div>
+      <div id="inquisitionIntro" style="font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:10px;background:#101c2d;border-left:4px solid #ef4444;padding:8px 10px;border-radius:4px;">
+        新政権中枢が敵国スパイだったことが発覚！ 旅団内に潜む内通者を<strong>最大2名まで名指し告発</strong>できます（1名だけでも可／確信がなければ見送り可）。<br>
+        ・<strong>🎯 的中</strong>：1名ごとに防諜大ボーナス（<strong>+1,500pt / 特別予算+250 Cr / 全軍信頼+8</strong>）<br>
+        ・<strong>💀 冤罪</strong>：無実の部下を誤告発すると<strong>本人はOP-06で命令完全拒否＆全軍信頼-12</strong>の重い代償を負います！
+      </div>
+      <div id="inquisitionList" class="inquisition-grid"></div>
+      <div id="inquisitionResultBox" class="hidden" style="margin-top:8px;"></div>
+      <div id="inquisitionFooter" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button class="btn" id="btnInquisitionSkip">🤔 指名を見送る（自動摘発へ）</button>
+        <button class="btn danger" id="btnInquisitionSubmit" disabled>🚨 選択した容疑者を告発する</button>
+        <button class="btn primary hidden" id="btnInquisitionDone">OP-06 最終決戦の準備へ進む ▶</button>
       </div>
     </div>
   </div>
