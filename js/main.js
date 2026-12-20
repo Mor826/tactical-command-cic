@@ -1943,7 +1943,7 @@ window.CIC = window.CIC || {};
       const opsOlder5 = !opsFem5 && opsOff && (opsOff.rank === '中佐' || opsOff.rank === '大佐') && (!opsOff._h || opsOff._h.optimism < 72);
       return [{
         badge: '🚨 政治制約 — 第5作戦 手縛り防衛戦',
-        title: '⚖️ 砲撃厳禁令 ＆ 新政権スパイ疑惑の核心へ',
+        title: '⚖️ 砲撃厳禁令 ＆ 新政権・侵攻軍連動疑惑の核心へ',
         urgent: true,
         speakerOfficer: opsOff,
         quote: opsOlder5
@@ -1966,7 +1966,7 @@ window.CIC = window.CIC || {};
         title: '🔥 全制約撤廃・全軍解放！ 首都を守り抜け！',
         urgent: true,
         speakerOfficer: opsOff,
-        quote: '新政権は敵国のスパイ工作だったと判明しました！ 政府機能は麻痺、一切の政治制約は撤廃です！ 予備砲弾も予備隊も全解放——全火力を叩き込んで首都を守り抜きましょう司令官！！',
+        quote: '隣国出身の新政権首班と侵攻軍の直接リンクが発覚し、海外国籍の業務委託リモート閣僚たちは不可抗力条項を盾に全員音信不通となりました！ 政府機能は麻痺、一切の政治制約は撤廃です！ 予備砲弾も予備隊も全解放——全火力を叩き込んで首都を守り抜きましょう司令官！！',
         highlightIds: ['panelCenter', 'unitDock'],
         doneLabel: '全軍、迎撃開始！！ ▶',
         bodyHtml: `
@@ -2523,17 +2523,33 @@ window.CIC = window.CIC || {};
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      // Escape: ターゲットモード解除、または閲覧系モーダルを閉じる
+      // Escape: ターゲットモード解除、または閲覧系モーダルを正規クローズ（ポーズ復帰含む）
       if (e.code === 'Escape') {
         if (sim && sim.state.pendingMapAction) {
           e.preventDefault();
           sim.state.pendingMapAction = null;
           renderTopMetrics();
+          if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, hoverSectorId);
+          return;
+        }
+        if (els.enmaOverlay && !els.enmaOverlay.classList.contains('hidden')) {
+          e.preventDefault();
+          closeEnmaModal();
+          return;
+        }
+        if (els.helpOverlay && !els.helpOverlay.classList.contains('hidden')) {
+          e.preventDefault();
+          els.btnCloseHelp.click();
+          return;
+        }
+        if (els.debugOverlay && !els.debugOverlay.classList.contains('hidden')) {
+          e.preventDefault();
+          els.btnCloseDebug.click();
           return;
         }
         const closables = [
-          els.enmaOverlay, els.helpOverlay, els.galleryOverlay, els.rankingOverlay,
-          document.getElementById('archiveOverlay'), els.debugOverlay
+          els.galleryOverlay, els.rankingOverlay,
+          document.getElementById('archiveOverlay')
         ];
         const openModal = closables.find(el => el && !el.classList.contains('hidden'));
         if (openModal) {
@@ -2579,6 +2595,7 @@ window.CIC = window.CIC || {};
           renderUnitDock();
           renderLogs(true);
           renderTopMetrics();
+          if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, hoverSectorId);
         }
         return;
       }
@@ -2604,6 +2621,7 @@ window.CIC = window.CIC || {};
     function toggleMapMode(mode) {
       sim.state.pendingMapAction = (sim.state.pendingMapAction === mode) ? null : mode;
       renderTopMetrics();
+      if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, hoverSectorId);
     }
     els.btnArtillery.addEventListener('click', () => toggleMapMode('artillery'));
     els.btnRecon.addEventListener('click', () => toggleMapMode('recon'));

@@ -216,8 +216,8 @@ window.CIC.Campaign = (function () {
       id: 6, code: 'OP-06', mapId: 'capital',
       name: '最終作戦：首都最終防衛戦（全軍解放）',
       duration: 330, practiceMode: false, politicalRule: 'all_out', briefingExpected: 34,
-      premiseText: '【緊急事態】新政権は敵国スパイだった！ 政府機能麻痺につき全制約撤廃・全力迎撃せよ！',
-      summary: 'ついに新政権の正体が敵国スパイと発覚し、敵の大部隊が首都へ侵攻！ 政府は完全麻痺した。もうクソみたいな縛りは一切ない！ 砲弾+4・予備隊+1解放、育て上げた全部隊と閻魔帳のすべてで首都を守り抜け！！'
+      premiseText: '【緊急事態】隣国出身の新政権首班と侵攻軍の連動が発覚＆リモート閣僚は音信不通！ 政府機能麻痺につき全制約撤廃・全力迎撃せよ！',
+      summary: '侵攻元の隣国出身である新政権首班と敵軍の直接リンクが発覚し、海外国籍の業務委託リモート閣僚は不可抗力条項で全員音信不通！ 政府は完全麻痺した。もうクソみたいな縛りは一切ない！ 砲弾+4・予備隊+1解放、育て上げた全部隊と閻魔帳のすべてで首都を守り抜け！！'
     }
   ];
 
@@ -425,7 +425,7 @@ window.CIC.Campaign = (function () {
     } else if (nextStage && nextStage.id === 5) {
       previewHint = '🕊️ 【次期作戦(OP-05)政局速報】新政権がさらに「人命重視・過剰殺傷厳禁」を打ち出す模様！ 次戦は砲撃支援に重いペナルティが予想されます。前線の直接戦闘力や電子戦・補給を強化しておきましょう！';
     } else if (nextStage && nextStage.id === 6) {
-      previewHint = '🚨 【緊急速報】新政権が敵国スパイだったことが発覚し政府機能は麻痺！ 次戦(OP-06)は全制約撤廃・全軍解放の首都最終防衛戦です！ 戦車・自走砲もすべて最強編成に戻して迎え撃て！！';
+      previewHint = '🚨 【緊急速報】侵攻元の隣国出身である新政権首班と侵攻軍の直接リンクが発覚し、業務委託リモート閣僚は不可抗力条項で全員音信不通！ 次戦(OP-06)は全制約撤廃・全軍解放の首都最終防衛戦です！ 戦車・自走砲もすべて最強編成に戻して迎え撃て！！';
       // OP-05終了後：防諜査問（内通者告発）モーダルをインターミッション突入時に発火させる
       if (!camp.inquisitionDone) {
         camp.pendingInquisition = true;
@@ -845,12 +845,14 @@ window.CIC.Campaign = (function () {
     }
     // OP-06 最終決戦
     const op6IntelLine = intelAnalysis >= 60
-      ? `【緊急速報】証明されました司令官！ 新政権の中枢は敵国のスパイ工作でした！ さらに新政権の国防大臣をはじめリモート閣僚の大半は海外国籍・海外在住のうえ、節税のためCICからの業務委託で国防大臣や閣僚を務めていました。業務委託の不可抗力条項（Force Majeure）を盾に全員音信不通です！`
-      : `【緊急速報】統合幕僚監部から極秘電です司令官！ 新政権の中枢が敵国スパイだったうえ、海外国籍・海外在住のまま業務委託で国防大臣などを務めていたリモート閣僚たちが「不可抗力条項（Force Majeure）」を盾に全員音信不通になったそうです！ 敵主力機甲軍団が首都へ迫っています！`;
+      ? `【緊急速報】証明されました司令官！ 統幕が官邸へ暗号署名一致を緊急照会した途端、侵攻元の隣国出身である新政権首班は「平和協議中」の定型文だけ残して本国で沈黙。さらに海外国籍のまま業務委託で国防大臣などを務めていたリモート閣僚たちも、不可抗力条項（Force Majeure）を盾に一斉オフラインです！`
+      : `【緊急速報】統合幕僚監部から極秘電です司令官！ 暗号署名一致の照会直後に侵攻軍が総攻撃を開始、隣国出身の新政権首班は沈黙し、海外国籍の業務委託リモート閣僚（国防大臣含む）も「不可抗力条項（Force Majeure）」を盾に全員音信不通になったそうです！`;
     return [
       { officer: intel, text: op6IntelLine },
-      { officer: ops, text: `政府機能は完全麻痺、統合幕僚長より全制約撤廃の暗号電を受領！ もう政治の足枷もクソみたいな電話も一切ありません！ 予備砲弾＋4・予備隊＋1を全解放します！` },
-      { officer: f0, text: `待ってました司令官！！ これまで育て上げた全部隊と、あなたの閻魔帳のすべてをぶつけて首都を守り抜きましょう！！` }
+      { officer: f0, text: `……要は、新政権まるごと敵国のスパイってことだな！？` },
+      { officer: intel, text: `スパイじゃありません。リモート住民票と国籍不問の被選挙権で当選した、……残念ながら100%合法的な政権です。だからこそ軍が勝手に解任もできず、決裁権者不在の完全麻痺に陥っているんですよ。` },
+      { officer: ops, text: `SNS上でも「軍は何やってるんだ！」「給料泥棒、今すぐ何とかしろ！」と手のひら返しで大炎上中！ 統合幕僚長は「文民決裁権者の応答不能」と「直接民意の防衛要求」を盾に緊急避難を宣言、全政治制約の一時停止と予備砲弾＋4・予備隊＋1の全解放を発令しました！` },
+      { officer: f0, text: `上等だ司令官！！ これまで育て上げた全部隊と、あなたの閻魔帳のすべてをぶつけて首都を守り抜きましょう！！` }
     ];
   }
 
@@ -936,32 +938,32 @@ window.CIC.Campaign = (function () {
 
     // 中間管理職マトリクス＆仁将ルート対応の最終称号・エピローグ・史書風人物評
     let grandTitle = '歴戦のCIC司令官';
-    let epilogue = 'スパイ政権による国家麻痺という未曾有の危機を乗り越え、旅団CICは首都を守り抜いた。';
+    let epilogue = '合法的政権麻痺という未曾有の危機を乗り越え、旅団CICは首都を守り抜いた。';
     let chronicle = '「情報の霧と組織の軋轢の中、堅実に責務を果たした実務派の名将である」';
 
     if (wins === 6 && totalFF === 0 && totalCivDmg === 0 && hqFavor >= 82 && avgTrust >= 78) {
       grandTitle = '伝説の千里眼・民衆と部下を守り抜いた救国の仁将';
-      epilogue = '全6作戦を完全勝利・誤射ゼロ・民間人被害ゼロで制覇し、上層部と現場の信頼すら両立！ 戦後は統合幕僚長へ栄転し、歴史上もっとも理想的な名将として語り継がれた。';
+      epilogue = '全6作戦を完全勝利・誤射ゼロ・民間人被害ゼロで制覇し、上層部と現場の信頼すら両立！ 戦術・人道・組織運営のすべてで非の打ち所がない伝説的戦果を叩き出した。';
       chronicle = '「戦いて必ず勝ち、民を傷つけず、上を敬い下を慈しむ。古今無双の完璧なる名将なり」';
     } else if (wins >= 5 && totalCivDmg === 0 && avgTrust >= 72) {
       grandTitle = '民衆の守護者・稀代の仁将';
-      epilogue = '激しい首都防衛戦を通じ、民間人被害を一切出さずに勝利を収めた！ 市民からは英雄として讃えられ、部下たちも「この人の下なら命を預けられる」と生涯慕い続けた。';
+      epilogue = '激しい首都防衛戦を通じ、民間人被害を一切出さずに勝利を収めた！ 前線の部下たちからも「この人の下なら命を預けられる」と絶大な信頼を勝ち得た。';
       chronicle = '「砲火の巷にありて一人の民も損なわず、仁徳をもって軍を統ぶ。真の守護者というべし」';
     } else if (wins === 6 && totalFF === 0 && hqFavor >= 85 && avgTrust >= 80) {
       grandTitle = '伝説の千里眼・理想の上司にして救国の名将';
-      epilogue = '戦果・上層部評価・現場エンゲージメントの三冠を達成！ 戦後は軍のトップへ抜擢され、かつての部下全員が「また一緒に働きたい」と異動願を出したという。';
+      epilogue = '戦果・上層部評価・現場エンゲージメントの三冠を達成！ 配下全員が「またこの人の下で戦いたい」と語る、史上稀に見る名指揮官ぶりを見せつけた。';
       chronicle = '「智勇兼備にして人心の機微に通ず。上層と現場の板挟みを制せし希代の名将なり」';
     } else if (wins >= 4 && avgTrust >= 78 && hqFavor < 62) {
       grandTitle = '現場に愛された反骨の英雄（出世は絶望的）';
-      epilogue = 'コネ忖度を突っぱね、現場の命を最優先に戦い抜いた。上層部からは煙たがられ閑職へ左遷されたが、前線部隊からの支持は絶大で送別会には全中隊が駆けつけた。';
+      epilogue = 'コネ忖度を突っぱね、現場の命を最優先に戦い抜いた。上層部からは煙たがられたものの、前線部隊からの支持は絶大で全中隊が最後まで背中を預け続けた。';
       chronicle = '「権貴に阿らず、ただ部下と正義に殉ず。官位は低けれど、軍中の人望は将軍に勝る」';
     } else if (wins >= 4 && hqFavor >= 85 && avgTrust < 58) {
       grandTitle = '血も涙もない出世頭・冷徹なるエリート参謀';
-      epilogue = '現場をすり潰しつつも上層部への完璧な立ち回りと戦果で大出世！ ただし最終エンゲージメントサーベイは真っ赤に染まり、配下からは「鬼の司令官」と恐れられた。';
+      epilogue = '現場をすり潰しつつも上層部への完璧な立ち回りと戦果を両立！ 最終エンゲージメントサーベイは真っ赤に染まり、配下からは「鬼の司令官」と恐れられた。';
       chronicle = '「政略と戦果に長け位人臣を極むるも、その冷徹さゆえに部下の離反絶えざりき」';
     } else if (awakenedCount >= 1 && (moleBonus >= 1200 || appStats.perfectBalance >= 2)) {
       grandTitle = '人を見抜く閻魔帳の達人・伝説の人事部長';
-      epilogue = '前線で埋もれていた逸材を本部で覚醒させ、内通者の正体まで見抜いた圧倒的な人選眼！ 戦後は戦術家ではなく「伝説の軍人事局長」として後世に名を残した。';
+      epilogue = '前線で埋もれていた逸材を本部で覚醒させ、内通者の正体まで見抜いた圧倒的な人選眼！ 戦術だけでなく「伝説の人事眼」で旅団を救い抜いた。';
       chronicle = '「人の器量を見抜くこと神の如し。適材適所の一手をもって幾度も戦局を覆せり」';
     } else if (wins >= 4 && appStats.favPandered >= 2 && avgTrust >= 65) {
       grandTitle = '稀代の処世術師・連邦の戦場政治家';
@@ -983,8 +985,9 @@ window.CIC.Campaign = (function () {
 
     // 戦後査問会エンディングの4ルート分岐（プレイスタイル・上層部評価・現場信頼・冤罪有無で分岐）
     const activeAllEnd = (camp.roster && camp.roster.fieldOfficers ? camp.roster.fieldOfficers : [])
-      .concat(camp.roster && camp.roster.hqOfficers ? camp.roster.hqOfficers : []);
-    const hasFalseAccused = activeAllEnd.some(o => o && o.falseAccused);
+      .concat(camp.roster && camp.roster.hqOfficers ? camp.roster.hqOfficers : [])
+      .concat(camp.roster && camp.roster.pool ? camp.roster.pool : []);
+    const hasFalseAccused = !!camp.hadFalseAccusation || activeAllEnd.some(o => o && o.falseAccused);
     let worldlineNote = '';
     if (wins >= 6 && hqFavor >= 80 && avgTrust >= 74 && !hasFalseAccused) {
       // ④ 完璧な鋼鉄バランスルート
@@ -1861,7 +1864,7 @@ window.CIC.Campaign = (function () {
       || (camp.roster.hqOfficers || []).find(o => o && !o.moleLevel && !o.isNepotismSon)
       || { name: '防諜憲兵班', rank: '' };
 
-    const pullCleanReplacement = (roleType, slotId, slotLabel) => {
+    const pullCleanReplacement = (roleType, slotId, slotLabel, unitClass) => {
       let pIdx = camp.roster.pool.findIndex(o => !o.moleLevel && o.roleType === roleType);
       if (pIdx < 0) pIdx = camp.roster.pool.findIndex(o => !o.moleLevel);
       if (pIdx >= 0) {
@@ -1869,6 +1872,7 @@ window.CIC.Campaign = (function () {
         rep.roleType = roleType;
         rep.slotId = slotId;
         rep.slotLabel = slotLabel;
+        if (roleType === 'field' && unitClass) rep.unitClass = unitClass;
         return rep;
       }
       return null;
@@ -1909,7 +1913,7 @@ window.CIC.Campaign = (function () {
         });
         // 現役なら補充、プールなら削除
         if (loc.roleType === 'field' || loc.roleType === 'hq') {
-          const rep = pullCleanReplacement(loc.roleType, o.slotId, o.slotLabel);
+          const rep = pullCleanReplacement(loc.roleType, o.slotId, o.slotLabel, o.unitClass);
           if (rep) loc.list[loc.idx] = rep;
           else o.moleLevel = 0;
         } else {
@@ -1928,6 +1932,7 @@ window.CIC.Campaign = (function () {
         });
       } else {
         falseAccusations++;
+        camp.hadFalseAccusation = true;
         o.falseAccused = true;
         o.trust = 5;
         // 冤罪の重いペナルティ：全現役メンバーの信頼も-12激減！
@@ -1953,7 +1958,7 @@ window.CIC.Campaign = (function () {
       if (o && o.moleLevel >= 1 && !alreadyHandledIds.has(o.id)) {
         if (hasSuspectTag(o)) taggedMoles++;
         caughtActive.push(`${o.name}(${o.slotLabel})`);
-        const rep = pullCleanReplacement('field', o.slotId, o.slotLabel);
+        const rep = pullCleanReplacement('field', o.slotId, o.slotLabel, o.unitClass);
         if (rep) camp.roster.fieldOfficers[i] = rep;
         else o.moleLevel = 0;
       }
@@ -2012,7 +2017,7 @@ window.CIC.Campaign = (function () {
       extraBanner += `\n🕵️ 【予備プール防諜掃討】未登用のまま潜伏していた内通者（${caughtPoolOnly.join('・')}）も同時拘束されました。`;
     }
     if (camp.difficulty === 'hard' && camp.roster.hqOfficers.some(o => o.isNepotismSon)) {
-      extraBanner += `\n👑 【ご子息・衝撃の居座り】九条 麗司「えっ、新政権が敵スパイ！？ ボクのお父様は旧政権派の国防大臣だから全然関係ないっすよ〜！ 最終決戦もボクが火力参謀で最後まで一緒っすね♪」`;
+      extraBanner += `\n👑 【ご子息・衝撃の居座り】九条 麗司「えっ、新政権の首班が敵国出身で音信不通！？ ボクのお父様は旧政権派の国防大臣だから全然関係ないっすよ〜！ 最終決戦もボクが火力参謀で最後まで一緒っすね♪」`;
     }
     camp.lastPoliticalBanner = (camp.lastPoliticalBanner || '') + extraBanner;
     camp.pendingInquisition = false;

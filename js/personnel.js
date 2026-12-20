@@ -369,7 +369,7 @@ window.CIC.Personnel = (function () {
       target._h.autonomy = rand(66, 80);
       target.bio.academy = ms.academy;
       target.bio.history = generateCareerHistory(target._h);
-      target.bio.bossComment = ms.bossComment;
+      target.bio.bossComment = generateBossComment(target._h);
     });
 
     return {

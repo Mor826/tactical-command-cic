@@ -1111,6 +1111,45 @@ window.CIC.Sim = (function () {
         ];
       });
 
+      // ⑦-12 OP-04〜05伏線：海外ハイレベル人材・フルリモート内閣のマスコミ報道（気軽派 × 情報分析官 × 古参・叩き上げ）
+      const remAsker = bAsker || (aliveUnits[0] ? { off: aliveUnits[0].officer, unitId: aliveUnits[0].id } : null);
+      const remIntel = (hIntel && (!remAsker || hIntel.id !== remAsker.off.id)) ? hIntel : null;
+      const remVet = (fRough && (!remAsker || fRough.officer.id !== remAsker.off.id) && (!remIntel || fRough.officer.id !== remIntel.id))
+        ? fRough
+        : (aliveUnits.find(u => (!remAsker || u.officer.id !== remAsker.off.id) && (!remIntel || u.officer.id !== remIntel.id)) || null);
+      addIf('banter_op4_remote_cabinet', stage.id >= 4 && stage.id <= 5 && remAsker && remIntel && remVet, () => {
+        const askFem = isFemaleName(remAsker.off);
+        const vetFem = isFemaleName(remVet.officer);
+        const orderWord = stage.id === 4 ? '『燃料を節約しろ』' : '『撃ち過ぎるな』';
+        return [
+          {
+            delay: 0,
+            off: remAsker.off,
+            unitId: remAsker.unitId,
+            text: askFem
+              ? `ニュース見ましたか？ 今度の新政権、「海外のハイレベル人材を結集した新時代内閣」ってマスコミが大絶賛してますよ！ なんでも閣僚の半分以上が海外在住のオンライン勤務らしいんです！`
+              : `ニュース見ました！？ 今度の新政権、「海外のハイレベル人材を結集した新時代内閣」ってマスコミが大絶賛してるんすよ！ なんでも閣僚の半分以上が海外在住のフルリモート勤務らしいっす！`,
+            sev: 'intel'
+          },
+          {
+            delay: 2.8,
+            off: remIntel,
+            unitId: null,
+            text: `ええ、首班からして海外在住のトップ実務家ですし、国防大臣まで業務委託契約だそうですよ。国際メディアからは『国民国家の壁を超えたオープン・ガバナンス』と称賛の嵐ですね。`,
+            sev: 'intel'
+          },
+          {
+            delay: 5.8,
+            off: remVet.officer,
+            unitId: remVet.id,
+            text: vetFem
+              ? `……つまり、私たちが守っているこの国に住んでさえいない方々が、海外からオンラインで${orderWord}と命令してくるわけですか。……大した新時代ですね。`
+              : `……つまり、俺たちが守ってるこの国に住んでさえいねえ連中が、海外からオンラインで${orderWord}って命令してくるわけか。……大した新時代だな。`,
+            sev: 'intel'
+          }
+        ];
+      });
+
       // ⑧ 内通者へのさりげない違和感（OP-03〜05：現場エース × 内通者）
       addIf('banter_mole_hint', stage.id >= 3 && stage.id <= 5 && fAmb && fMoleUnit && fAmb.id !== fMoleUnit.id, () => {
         const polWord = stage.id >= 4 ? '新政権の通達' : '本部の通達';
@@ -1535,10 +1574,11 @@ window.CIC.Sim = (function () {
       if (item.channel === 'summary' || item.severity !== 'normal') {
         addDebugLog('COM:表', `${item.sender}: ${item.text}`);
       }
-      // 閻魔帳用：今周回の注目発言・防諜証拠クリップをキャラ別に自動記録（無実のノイズ発言も公平に記録）
-      if (campaign && item.officerId && item.text && !item.isFake) {
-        const clueRe = /新政権|パケット|既読|電波障害|オールグリーン|高級銘柄|仕送り|国境|勝手|無断|減税|文民統制|波風|手続き|違和感|不審|内通|節約|スパイ/;
-        if (clueRe.test(item.text)) {
+      // 閻魔帳用：今周回の注目発言・防諜証拠クリップをキャラ別に自動記録（指摘側・システム警告は除外）
+      if (campaign && item.officerId && item.text && !item.isFake && !item.skipClip) {
+        const isWarningReport = /^【(極秘|防諜|分析|緊急|冤罪|権限剥奪|総力戦)/.test(item.text);
+        const clueRe = /新政権|パケット|既読|電波障害|高級銘柄|古い在庫|売店|仕送り|国境|勝手|無断|減税|文民統制|波風|手続き|節約/;
+        if (!isWarningReport && clueRe.test(item.text)) {
           campaign.intelClips = campaign.intelClips || {};
           const list = campaign.intelClips[item.officerId] || (campaign.intelClips[item.officerId] = []);
           const cleanTxt = item.text.replace(/\s+/g, ' ').trim().slice(0, 88);
@@ -3118,23 +3158,23 @@ window.CIC.Sim = (function () {
               at: state.time + 4.4,
               off: intel,
               unitId: null,
-              text: `【極秘警告】司令官、お耳を。今の「人命重視令」の暗号ヘッダを逆解析したところ、敵国軍の参謀本部と同一の暗号署名が混入していました……新政権中枢に敵のスパイが入り込んでいます！！`,
+              text: `【極秘警告】司令官、お耳を。今の「人命重視令」の暗号ヘッダを逆解析したところ、敵国軍参謀本部と同一の暗号署名が混入していました……侵攻元の隣国出身である新政権首班の官邸端末が、母国の作戦指令網と直接リンクしています！！`,
               sev: 'urgent'
             });
-            addAarEvent('premise', '新政権の敵国スパイ工作の証拠を掴む', '「人命重視令」の暗号ヘッダに異常を発見', `${intel.name}が敵国軍と同一の暗号署名を検出し、次戦の全面蜂起への布石となった`, intel.id);
+            addAarEvent('premise', '新政権首班と侵攻軍の直接リンクの証拠を掴む', '「人命重視令」の暗号ヘッダに異常を発見', `${intel.name}が隣国出身の新政権首班端末と敵国軍参謀本部の同一暗号署名を検出し、次戦の全面反撃への布石となった`, intel.id);
             scheduleDoubtReactions('op5', 6.8, intel.id);
             state.pendingPopup = {
               badge: '🚨 極秘警告 — 防諜緊急報告',
-              title: '新政権中枢に敵国スパイの決定的証拠！！',
+              title: '新政権首班と侵攻軍参謀本部の直接リンク発覚！！',
               urgent: true,
               speakerOfficer: intel,
-              quote: `司令官、お耳を。今の「人命重視令」の暗号ヘッダを逆解析したところ、敵国軍の参謀本部と同一の暗号署名が混入していました……新政権中枢に敵のスパイが入り込んでいます！！`,
+              quote: `司令官、お耳を。今の「人命重視令」の暗号ヘッダを逆解析したところ、敵国軍参謀本部と同一の暗号署名が混入していました……侵攻元の隣国出身である新政権首班の官邸端末が、母国の作戦指令網と直接リンクしています！！`,
               highlightIds: ['panelRight'],
               doneLabel: '了解、警戒を続けろ！ ▶',
               bodyHtml: `
                 <ul>
                   <li><strong>防諜ポイント：</strong>この直後、右側の通信ログで<strong>この疑惑を不自然に火消ししようとする部下</strong>がいないか要チェックです！</li>
-                  <li><strong>次戦（OP-06）への布石：</strong>怪しい人物がいれば「閻魔帳」で<strong>「内通疑惑」タグ</strong>を付け、インターミッションで外すと防諜ボーナスが入ります。</li>
+                  <li><strong>次戦（OP-06）への布石：</strong>怪しい人物がいれば「閻魔帳」で<strong>「内通疑惑」タグ</strong>を付け、作戦終了後の防諜査問に備えましょう。</li>
                 </ul>
               `
             };
@@ -3143,17 +3183,17 @@ window.CIC.Sim = (function () {
               at: state.time + 4.4,
               off: smartSpotter.off,
               unitId: smartSpotter.unit ? smartSpotter.unit.id : null,
-              text: `【極秘警告】司令官、先ほどの「人命重視令」の暗号ヘッダを解析しました。敵国軍の参謀本部と同一の暗号署名が混入しています……新政権中枢に敵のスパイが入り込んでいます！！`,
+              text: `【極秘警告】司令官、先ほどの「人命重視令」の暗号ヘッダを解析しました。敵国軍参謀本部と同一の暗号署名が混入しています……侵攻元の隣国出身である新政権首班の官邸端末が、母国の作戦指令網と直接リンクしています！！`,
               sev: 'urgent'
             });
-            addAarEvent('premise', '新政権の敵国スパイ工作の証拠を掴む', '「人命重視令」の暗号ヘッダに異常を発見', `情報分析官は見落としたが、${smartSpotter.off.name}が敵国軍と同一の暗号署名を検出した`, smartSpotter.off.id);
+            addAarEvent('premise', '新政権首班と侵攻軍の直接リンクの証拠を掴む', '「人命重視令」の暗号ヘッダに異常を発見', `情報分析官は見落としたが、${smartSpotter.off.name}が敵国軍と同一の暗号署名を検出した`, smartSpotter.off.id);
             scheduleDoubtReactions('op5', 6.8, smartSpotter.off.id);
             state.pendingPopup = {
               badge: '🚨 極秘警告 — 防諜緊急報告',
-              title: '新政権中枢に敵国スパイの決定的証拠！！',
+              title: '新政権首班と侵攻軍参謀本部の直接リンク発覚！！',
               urgent: true,
               speakerOfficer: smartSpotter.off,
-              quote: `司令官、先ほどの「人命重視令」の暗号ヘッダを解析しました。敵国軍の参謀本部と同一の暗号署名が混入しています……新政権中枢に敵のスパイが入り込んでいます！！`,
+              quote: `司令官、先ほどの「人命重視令」の暗号ヘッダを解析しました。敵国軍参謀本部と同一の暗号署名が混入しています……侵攻元の隣国出身である新政権首班の官邸端末が、母国の作戦指令網と直接リンクしています！！`,
               highlightIds: ['panelRight'],
               doneLabel: '了解、警戒を続けろ！ ▶',
               bodyHtml: `
@@ -3166,17 +3206,17 @@ window.CIC.Sim = (function () {
             addLog({
               channel: 'summary',
               sender: '統合幕僚監部・防諜班（極秘）',
-              text: `【極秘傍受電】旅団CICへ通達。先ほどの「人命重視令」電文から敵国参謀本部と同一の暗号署名を検出。新政権中枢に敵スパイが潜伏している可能性大！`,
+              text: `【極秘傍受電】旅団CICへ通達。先ほどの「人命重視令」電文から敵国参謀本部と同一の暗号署名を検出。隣国出身の新政権首班側が侵攻軍と直接連動している可能性大！`,
               severity: 'urgent'
             });
             state.pendingDialogues.push({
               at: state.time + 4.4,
               off: intel,
               unitId: null,
-              text: `えっ！？ 新政権にスパイが入ってたんですか司令官！？ どおりでさっきの電文、文字化けしてると思ったんですよ〜！`,
+              text: `えっ！？ 新政権の首班、侵攻元の隣国出身だったうえに母国の参謀本部と通信リンクしてたんですか司令官！？ どおりでさっきの電文、文字化けしてると思ったんですよ〜！`,
               sev: 'warn'
             });
-            addAarEvent('premise', '新政権の敵国スパイ工作が防諜班より通達', '「人命重視令」の暗号ヘッダに敵の署名が発覚', `情報分析官は気づかなかったが、統合幕僚監部の防諜班が敵スパイ工作を突き止めた`, intel.id);
+            addAarEvent('premise', '新政権首班と侵攻軍の連動が防諜班より通達', '「人命重視令」の暗号ヘッダに敵の署名が発覚', `情報分析官は気づかなかったが、統合幕僚監部の防諜班が新政権首班と敵国軍の直接リンクを突き止めた`, intel.id);
           }
         } else if (stage.code === 'OP-06') {
           addLog({
@@ -6623,11 +6663,15 @@ window.CIC.Sim = (function () {
         } else if (action === 'counter_fake') {
           state.metrics.decisionsRejected++;
           if (d.isFake) {
+            const viaVerify = !!d.verified;
+            const bonusPts = viaVerify ? 180 : 350;
+            const counterDmg = viaVerify
+              ? (24 + (upgrades.sensors || 0) * 10)
+              : (48 + (upgrades.sensors || 0) * 20);
             state.fakeRadiosBlocked++;
-            state.scorePoints += 350;
+            state.scorePoints += bonusPts;
             if (window.CIC.Audio) window.CIC.Audio.victoryFanfare();
             let hitCnt = 0;
-            const counterDmg = 48 + (upgrades.sensors || 0) * 20;
             state.enemies.forEach((e) => {
               if (!e.alive) return;
               e.hp -= counterDmg;
@@ -6641,11 +6685,13 @@ window.CIC.Sim = (function () {
             });
             addLog({
               channel: 'summary',
-              sender: '【逆探知カウンター大成功】CIC電子戦管制',
-              text: `敵のなりすまし偽無線「${d.title}」を完全看破！ 発信源を逆探知して電子戦カウンターを叩き込み、敵部隊（${hitCnt}隊）へ大打撃を与えました！（戦果+350）`,
+              sender: viaVerify ? '【逆探知カウンター成功（裏取り経由）】CIC電子戦管制' : '【逆探知カウンター大成功（即断看破）】CIC電子戦管制',
+              text: viaVerify
+                ? `裏取り確認済みの偽無線「${d.title}」へ逆探知カウンターを実行！ 敵部隊（${hitCnt}隊）へ打撃を与えました！（戦果+${bonusPts} ※即断看破なら大戦果）`
+                : `敵のなりすまし偽無線「${d.title}」を即断で完全看破！ 発信源を逆探知して強烈な電子戦カウンターを叩き込み、敵部隊（${hitCnt}隊）へ大打撃を与えました！（戦果+${bonusPts}）`,
               severity: 'intel'
             });
-            addAarEvent('good_call', '司令官が偽無線を断定＆逆探知カウンター！', `「${d.title}」を偽無線と断定して逆襲`, '司令官の鋭い洞察により敵の欺瞞工作を逆手に取り大戦果を挙げた', null);
+            addAarEvent('good_call', viaVerify ? '裏取り照合の末に偽無線を逆探知！' : '司令官が偽無線を即断看破＆逆探知カウンター！', `「${d.title}」を偽無線と断定して逆襲`, '司令官の的確な判断により敵の欺瞞工作を逆手に取った', null);
           } else {
             // 本物の味方要請を偽無線と誤認してしまった痛恨のミス！
             if (window.CIC.Audio) window.CIC.Audio.urgentAlert();
@@ -6664,6 +6710,8 @@ window.CIC.Sim = (function () {
             if (d.onReject) d.onReject(false);
           }
         } else if (action === 'verify') {
+          // 裏取り待ちの間に決裁が既に処理・期限切れになっていた場合はゾンビログを防止
+          if (!state.decisions.some(item => item.id === d.id)) return;
           state.metrics.crossChecks++;
           d.verifying = false;
           d.verified = true;
@@ -6991,8 +7039,24 @@ window.CIC.Sim = (function () {
       addLog({
         channel: 'summary',
         sender: '統合幕僚長（緊急暗号電）',
-        text: `【全制約撤廃】新政権は敵国のスパイ工作だった！ 政府機能は麻痺！ これより一切の政治制約を解除、予備砲弾+4・予備隊+1を全解放する！ 首都を守り抜け！！`,
+        text: `【全制約撤廃】隣国出身の新政権首班と侵攻軍の直接リンクが発覚、業務委託リモート閣僚は不可抗力条項で全員音信不通！ 政府機能麻痺につき一切の政治制約を解除、予備砲弾+4・予備隊+1を全解放する！ 首都を守り抜け！！`,
         severity: 'urgent'
+      });
+      // OP-05防諜査問で冤罪告発されたHQ参謀は、OP-06で権限委任を完全拒否（手動強制・ロック）
+      Object.keys(state.delegation).forEach((domKey) => {
+        const del = state.delegation[domKey];
+        if (del && del.officer && del.officer.falseAccused) {
+          del.mode = 'manual';
+          del.locked = true;
+          addLog({
+            channel: 'summary',
+            officerId: del.officer.id,
+            sender: `${del.officer.slotLabel} ${del.officer.name}`,
+            text: `【冤罪抗議・業務ボイコット】司令官、私を内通者扱いした責任は取っていただきます。「${del.label}」の委任決裁は一切拒否します。すべてご自身の手でどうぞ！（※統制固定）`,
+            severity: 'urgent',
+            skipClip: true
+          });
+        }
       });
     }
     captureSnapshot();

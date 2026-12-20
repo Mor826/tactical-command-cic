@@ -286,7 +286,8 @@ window.CIC.Storage = (function () {
       rankings: null,
       hardUnlocked: isHardUnlocked(),
       archiveUnlocked: getArchiveClearance() >= 3,
-      archiveClearance: getArchiveClearance()
+      archiveClearance: getArchiveClearance(),
+      clearCount: getClearCount()
     };
     try {
       const rawSave = localStorage.getItem(KEY_SAVE);
@@ -321,6 +322,10 @@ window.CIC.Storage = (function () {
       }
       if (typeof data.archiveClearance === 'number' && data.archiveClearance > 0) {
         grantArchiveClearance(data.archiveClearance);
+      }
+      if (typeof data.clearCount === 'number' && data.clearCount > 0) {
+        const merged = Math.max(getClearCount(), Math.floor(data.clearCount));
+        localStorage.setItem(KEY_CLEAR_COUNT, String(merged));
       }
       return { ok: true };
     } catch (e) {
