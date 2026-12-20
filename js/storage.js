@@ -7,6 +7,7 @@ window.CIC.Storage = (function () {
   const KEY_RANKING = 'tactical_command_cic_rankings_v1';
   const KEY_HARD_UNLOCKED = 'tactical_command_cic_hard_unlocked_v1';
   const KEY_ARCHIVE_UNLOCKED = 'tactical_command_cic_archive_unlocked_v1';
+  const KEY_ARCHIVE_CLEARANCE = 'tactical_command_cic_archive_clearance_v1';
 
   // アーケード風総合スコアランキングの初期ライバル記録（厳格化後のスコア帯に整合）
   const DEFAULT_RANKINGS = [
@@ -34,20 +35,40 @@ window.CIC.Storage = (function () {
     } catch (e) { /* ignore */ }
   }
 
-  function isArchiveUnlocked() {
+  function getArchiveClearance() {
+    let lv = 0;
     try {
-      if (localStorage.getItem(KEY_ARCHIVE_UNLOCKED) === '1') return true;
+      const saved = parseInt(localStorage.getItem(KEY_ARCHIVE_CLEARANCE) || '0', 10);
+      if (!Number.isNaN(saved) && saved > lv) lv = saved;
+      if (localStorage.getItem(KEY_ARCHIVE_UNLOCKED) === '1') lv = Math.max(lv, 3);
       const list = getRankings();
-      return list.some(r => !r.isDefault && String(r.difficulty || '').toUpperCase() === 'HARD');
-    } catch (e) {
-      return false;
-    }
+      list.forEach(r => {
+        if (r && !r.isDefault) {
+          const d = String(r.difficulty || '').toUpperCase();
+          if (d === 'HARD') lv = Math.max(lv, 3);
+          else if (d === 'NORMAL') lv = Math.max(lv, 2);
+          else if (d === 'EASY') lv = Math.max(lv, 1);
+        }
+      });
+    } catch (e) { /* ignore */ }
+    return Math.max(0, Math.min(3, lv));
+  }
+
+  function grantArchiveClearance(level) {
+    const next = Math.max(getArchiveClearance(), Math.max(0, Math.min(3, Number(level) || 0)));
+    try {
+      localStorage.setItem(KEY_ARCHIVE_CLEARANCE, String(next));
+      if (next >= 3) localStorage.setItem(KEY_ARCHIVE_UNLOCKED, '1');
+    } catch (e) { /* ignore */ }
+    return next;
+  }
+
+  function isArchiveUnlocked() {
+    return getArchiveClearance() >= 1;
   }
 
   function unlockArchive() {
-    try {
-      localStorage.setItem(KEY_ARCHIVE_UNLOCKED, '1');
-    } catch (e) { /* ignore */ }
+    grantArchiveClearance(3);
   }
 
   function getRankings() {
@@ -218,7 +239,8 @@ window.CIC.Storage = (function () {
       save: null,
       rankings: null,
       hardUnlocked: isHardUnlocked(),
-      archiveUnlocked: isArchiveUnlocked()
+      archiveUnlocked: getArchiveClearance() >= 3,
+      archiveClearance: getArchiveClearance()
     };
     try {
       const rawSave = localStorage.getItem(KEY_SAVE);
@@ -251,6 +273,9 @@ window.CIC.Storage = (function () {
       if (data.archiveUnlocked) {
         localStorage.setItem(KEY_ARCHIVE_UNLOCKED, '1');
       }
+      if (typeof data.archiveClearance === 'number' && data.archiveClearance > 0) {
+        grantArchiveClearance(data.archiveClearance);
+      }
       return { ok: true };
     } catch (e) {
       return { ok: false, error: 'JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。' };
@@ -272,6 +297,8 @@ window.CIC.Storage = (function () {
     unlockHardMode: unlockHardMode,
     isArchiveUnlocked: isArchiveUnlocked,
     unlockArchive: unlockArchive,
+    getArchiveClearance: getArchiveClearance,
+    grantArchiveClearance: grantArchiveClearance,
     exportBackupJson: exportBackupJson,
     importBackupJson: importBackupJson
   };

@@ -38,6 +38,7 @@
     <div class="top-controls">
       <button class="btn primary" id="btnPause">開始 (Space)</button>
       <button class="btn" id="btnSpeed">1x</button>
+      <button class="btn" id="btnFontScale" title="UIの文字サイズを切替（標準 / 大きめ）">🔍文字:標準</button>
       <button class="btn" id="btnHelp">❓操作・ルール</button>
       <button class="btn" id="btnDebugLog">📋作戦記録</button>
       <button class="btn" id="btnTitle">🏠タイトル</button>
@@ -150,9 +151,9 @@
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND: CIC</strong> v1.2.0</span>
+        <span><strong>TACTICAL COMMAND: CIC</strong> v1.3.0</span>
         <button class="btn" id="btnTitleHelp">📖 操作・ルールガイド</button>
-        <button class="btn" id="btnTitleArchive" disabled style="border-color:#991b1b;color:#fca5a5;opacity:0.65;" title="HARD難易度を完走すると、廃棄処分指定の機密歴史アーカイブが解放されます">🔒 ？？？（HARDクリアで解放）</button>
+        <button class="btn" id="btnTitleArchive" disabled style="border-color:#991b1b;color:#fca5a5;opacity:0.65;" title="EASY / NORMAL / HARD クリアに応じて機密歴史アーカイブが3段階で順次解放されます">🔒 ？？？（クリアで順次解放）</button>
         <button class="btn" id="btnExportSave" title="進行データ・共有閻魔帳・ランキングをJSONファイルへ保存">💾 バックアップ保存</button>
         <button class="btn" id="btnImportSave" title="保存したJSONファイルからセーブ＆閻魔帳を復元">📂 バックアップ復元</button>
         <input type="file" id="importSaveInput" accept=".json,application/json" style="display:none;" />
@@ -441,7 +442,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <div style="font-size:11px;text-align:right;">
-            <div>大本営発表 戦況優勢度: <strong id="imPropPct" style="color:#38bdf8;">74%</strong>（？）</div>
+            <div>連邦広報発表（公式優勢度）: <strong id="imPropPct" style="color:#38bdf8;">74%</strong>（？）</div>
             <div class="adv-bar-bg"><div class="adv-bar-fill" id="imPropFill" style="width:74%;"></div></div>
           </div>
           <div class="metric-pill" style="font-size:12px;">🏛️ 上層部評価: <strong id="imHqFavor" style="color:#a78bfa;">65</strong></div>

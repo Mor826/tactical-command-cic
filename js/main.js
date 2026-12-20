@@ -189,19 +189,21 @@ window.CIC = window.CIC || {};
         : `🔒 HARD（1回クリアで解放）<small>地獄の中間管理職（1.50x／ご子息最終戦まで居座り・強内通者OP5まで強制参戦・劣悪予算削減）</small>`;
     }
 
-    // HARDクリア特典：機密歴史アーカイブボタン状態更新（HARDクリアまたは ?debug=1 で解放）
+    // クリア特典：機密歴史アーカイブボタン状態更新（EASY=Lv1 / NORMAL=Lv2 / HARD=Lv3 / ?debug=1=Lv3）
     const btnTitleArchive = document.getElementById('btnTitleArchive');
-    const archiveUnlocked = isDebugUrl || (window.CIC.Storage && window.CIC.Storage.isArchiveUnlocked && window.CIC.Storage.isArchiveUnlocked());
+    const archLv = getCurrentArchiveClearance();
     if (btnTitleArchive) {
+      const archiveUnlocked = archLv >= 1;
       btnTitleArchive.disabled = !archiveUnlocked;
       btnTitleArchive.style.opacity = archiveUnlocked ? '1' : '0.65';
       if (archiveUnlocked) {
-        btnTitleArchive.textContent = '📂 機密アーカイブ（世界線設定集）';
+        const chCount = archLv >= 3 ? '全7章 完全開示' : (archLv === 2 ? '5/7章 解放済' : '3/7章 解放済');
+        btnTitleArchive.textContent = `📂 機密アーカイブ（${chCount}）`;
         btnTitleArchive.style.borderColor = '#ef4444';
         btnTitleArchive.style.color = '#fecaca';
         btnTitleArchive.style.background = 'rgba(153,27,27,0.32)';
       } else {
-        btnTitleArchive.textContent = '🔒 ？？？（HARDクリアで解放）';
+        btnTitleArchive.textContent = '🔒 ？？？（クリアで順次解放）';
         btnTitleArchive.style.borderColor = '#991b1b';
         btnTitleArchive.style.color = '#fca5a5';
         btnTitleArchive.style.background = '';
@@ -295,23 +297,48 @@ window.CIC = window.CIC || {};
   }
 
   let currentArchiveTab = 'ch0';
+  function getCurrentArchiveClearance() {
+    const isDebugUrl = window.location && window.location.search && window.location.search.includes('debug=1');
+    if (isDebugUrl) return 3;
+    return (window.CIC.Storage && window.CIC.Storage.getArchiveClearance) ? window.CIC.Storage.getArchiveClearance() : 0;
+  }
+
   function renderArchiveContent(tabId) {
     if (!window.CIC.Archive) return;
     const chapters = window.CIC.Archive.CHAPTERS || [];
+    const lv = getCurrentArchiveClearance();
     const target = chapters.find(c => c.id === tabId) || chapters[0];
     if (!target) return;
     currentArchiveTab = target.id;
     const tabsEl = document.getElementById('archiveTabs');
     const bodyEl = document.getElementById('archiveBody');
     const noteEl = document.getElementById('archiveEditionNote');
-    if (noteEl) noteEl.textContent = window.CIC.Archive.EDITION_NOTE || '';
+    const pdfBtn = document.getElementById('btnPrintArchivePdf');
+    const lvLabels = ['未開示', 'Lv.1（EASYクリア：第0〜2章 開示）', 'Lv.2（NORMALクリア：第0〜4章 開示）', 'Lv.3（HARDクリア：全7章 完全開示）'];
+    if (noteEl) noteEl.textContent = `現在のクリアランス：${lvLabels[lv] || lvLabels[0]} ／ ${window.CIC.Archive.EDITION_NOTE || ''}`;
+    if (pdfBtn) pdfBtn.textContent = lv >= 3 ? '🖨 全7章をPDF保存 / 印刷' : '🖨 解放済みの章をPDF保存 / 印刷';
     if (tabsEl) {
-      tabsEl.innerHTML = chapters.map(ch =>
-        `<button class="archive-tab-btn ${ch.id === currentArchiveTab ? 'active' : ''}" data-archtab="${ch.id}">${ch.tab}</button>`
-      ).join('');
+      tabsEl.innerHTML = chapters.map(ch => {
+        const locked = lv < (ch.reqLevel || 1);
+        return `<button class="archive-tab-btn ${ch.id === currentArchiveTab ? 'active' : ''}" data-archtab="${ch.id}" style="${locked ? 'opacity:0.6;' : ''}">${locked ? '🔒 ' : ''}${ch.tab}</button>`;
+      }).join('');
     }
     if (bodyEl) {
-      bodyEl.innerHTML = `<h2>${target.title}</h2>${target.html}`;
+      const locked = lv < (target.reqLevel || 1);
+      if (locked) {
+        bodyEl.innerHTML = `
+          <h2>🔒 ${target.title}</h2>
+          <div class="archive-stamp">CLASSIFIED ／ セキュリティクリアランス不足</div>
+          <div style="padding:18px;background:rgba(15,23,42,0.85);border:1px dashed #ef4444;border-radius:6px;margin-top:10px;line-height:1.8;">
+            <div style="color:#64748b;letter-spacing:0.08em;margin-bottom:8px;">████████████████████████████████████████</div>
+            <p style="color:#fecaca;font-weight:bold;margin:0 0 6px;">この章の閲覧には【${target.reqLabel || 'HARD'} 難易度クリア】（クリアランス Lv.${target.reqLevel}）が必要です。</p>
+            <p style="color:#94a3b8;font-size:12px;margin:0;">EASYクリアで第0〜2章、NORMALクリアで第3〜4章、HARDクリアで第5〜6章（完全版）が順次開示されます。</p>
+            <div style="color:#64748b;letter-spacing:0.08em;margin-top:8px;">████████████████████████████████████████</div>
+          </div>
+        `;
+      } else {
+        bodyEl.innerHTML = `<h2>${target.title}</h2>${target.html}`;
+      }
       bodyEl.scrollTop = 0;
     }
   }
@@ -616,14 +643,21 @@ window.CIC = window.CIC || {};
       const badges = renderTagBadges(off);
       const logMood = (off && window.CIC.Portraits && window.CIC.Portraits.inferMood) ? window.CIC.Portraits.inferMood(l.text, l.severity, off) : 'normal';
       const face = off ? `<div class="log-sender" data-off="${off.id}">${getPortrait(off, 28, logMood)}</div>` : '';
+      const txtStr = String(l.text || '');
+      const isKeyIntel = /違和感メモ|不審点|【重大】|遅報・気づき|偽無線|覚醒|精密兵站逆算|戦域シミュレーション|精密逆算|内通/.test(txtStr);
+      const isKeyPol = /燃料節約令|過剰殺傷厳禁|司令官直通照会|市民中尉|業務委託|不可抗力|社会契約負債/.test(txtStr);
+      const hiCls = isKeyIntel ? 'log-highlight-intel' : (isKeyPol ? 'log-highlight-politics' : '');
+      const keyBadge = isKeyIntel
+        ? '<span class="log-key-badge intel">★重要兆候</span>'
+        : (isKeyPol ? '<span class="log-key-badge politics">🏛政治/注目</span>' : '');
       return `
-        <div class="log-item ${l.severity}">
+        <div class="log-item ${l.severity} ${hiCls}">
           <div class="log-row-flex">
             ${face}
             <div style="flex:1;min-width:0;">
               <div class="log-meta">
                 <span>
-                  <span class="log-sender" data-off="${l.officerId || ''}">${l.sender}</span>${badges}
+                  ${keyBadge}<span class="log-sender" data-off="${l.officerId || ''}">${l.sender}</span>${badges}
                 </span>
                 <span>${sim.formatTime(l.time)}</span>
               </div>
@@ -790,7 +824,7 @@ window.CIC = window.CIC || {};
       <div style="text-align:right;font-size:11px;color:#cbd5e1;min-width:230px;">
         <div>申告撃破: <strong>${sim.state.reportedKills}</strong>隊 → 真の撃破: <strong style="color:#4ade80;">${sim.state.enemyKills}</strong>隊</div>
         <div>残存中隊: <strong>${ev.aliveUnits}/${sim.state.units.length}</strong> ／ 偽無線ブロック: <strong>${sim.state.fakeRadiosBlocked}</strong> ／ 誤射: <strong style="color:#f87171;">${sim.state.friendlyFireCount}</strong></div>
-        <div style="margin-top:4px;color:#38bdf8;">大本営発表 戦況優勢度: <strong>${ev.propagandaPct}%</strong>（？）</div>
+        <div style="margin-top:4px;color:#38bdf8;">連邦広報発表（公式優勢度）: <strong>${ev.propagandaPct}%</strong>（？）</div>
       </div>
     `;
 
@@ -839,6 +873,26 @@ window.CIC = window.CIC || {};
     els.aarOverlay.classList.add('hidden');
     els.appraisalOverlay.classList.remove('hidden');
     renderAppraisalModal();
+
+    // 初回（OP-01終了後）のみ人事査定チュートリアルポップアップを表示
+    if (campaign && campaign.stageIndex === 0 && !campaign.tutAppraisalShown) {
+      campaign.tutAppraisalShown = true;
+      const opsOff = (campaign.roster && campaign.roster.hqOfficers && campaign.roster.hqOfficers[0]) || null;
+      openTacticalPopup([{
+        badge: '⏸ 初回ガイド — 戦後・人事査定（S〜D評価）',
+        title: '作戦後の「人事査定」が次戦の予算と士気を左右します',
+        speakerOfficer: opsOff,
+        quote: 'この国では契約・成果主義が徹底しているので、相対評価が必要です。一方で、軍上層部の政治介入・縁故コネにも気を配らねばなりません。',
+        doneLabel: '了解、査定を開始する ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>相対評価の罠：</strong>全員を高評価（S/A）にすると上層部から「甘すぎる」と減点され、次戦の支給予算が削られます（上部の相対評価収支を確認しましょう）。</li>
+            <li><strong>上層部のお気に入り枠（👑）：</strong>実績と関係なく高評価を期待される枠があります。忖度して予算を取るか、実力主義で突っぱねるかは司令官次第です。</li>
+            <li><strong>アドバイザーの推奨案：</strong>迷ったら右上の<strong>「推奨案を一括反映」</strong>から微調整するとスムーズです（※選んだ参謀の性格によって評価に偏りが出ます）。</li>
+          </ul>
+        `
+      }]);
+    }
   }
 
   function renderAppraisalModal() {
@@ -944,6 +998,54 @@ window.CIC = window.CIC || {};
     els.appraisalOverlay.classList.add('hidden');
     els.intermissionOverlay.classList.remove('hidden');
     renderIntermission();
+
+    // 初回（OP-01終了後）インターミッション実践ガイド：レーダー・補給車の増設を体験誘導
+    if (campaign && campaign.stageIndex === 0 && !campaign.tutIntermissionShown) {
+      campaign.tutIntermissionShown = true;
+      const opsOff = (campaign.roster && campaign.roster.hqOfficers && campaign.roster.hqOfficers[0]) || null;
+      openTacticalPopup([{
+        badge: '⏸ 初回ガイド — インターミッション（編成拡張）',
+        title: 'OP-02（本番）に向けて、部隊枠を増設してみましょう！',
+        speakerOfficer: opsOff,
+        quote: 'OP-02からはいよいよ本番（誤報・偽無線・誤射リスク解禁）です！ まずは「🔧 兵器開発・兵科換装」タブで、7隊目（レーダー車）や8隊目（補給車）を増設してみましょう！',
+        doneLabel: '🔧 編成拡張タブを開いてみる ▶',
+        bodyHtml: `
+          <ul>
+            <li><strong>第7隊（📡 レーダー・電子戦車隊）：</strong>マップ上の偽反応（ゴースト）を看破し、索敵精度を引き上げます。</li>
+            <li><strong>第8隊（📦 兵站・補給車隊）：</strong>前線部隊へ現地で弾薬補給・応急修理を行い、継戦能力を支えます。</li>
+            <li><strong>その他のタブ：</strong>増設が終わったら「💰 陳情・設備投資」や「📊 組織サーベイ・福利厚生」も確認してから出撃しましょう。</li>
+          </ul>
+        `
+      }], () => {
+        imTab = 'units';
+        renderIntermission();
+      });
+    } else if (campaign && campaign.stageIndex >= 1 && !campaign.tutAwakenHintShown) {
+      // 前線で苦戦した頭脳派（鈴木翔太など）がまだ現場にいる場合、次のインターミッションで本部異動を自然提案！
+      const awakenCand = (campaign.roster && campaign.roster.fieldOfficers || []).find(o =>
+        o.hadFieldStruggle && !o.hqAwakened && o._h && o._h.analysis >= 62 && o._h.courage <= 38
+      );
+      if (awakenCand) {
+        campaign.tutAwakenHintShown = true;
+        const intelOff = (campaign.roster && campaign.roster.hqOfficers && campaign.roster.hqOfficers[1]) || (campaign.roster && campaign.roster.hqOfficers && campaign.roster.hqOfficers[0]) || null;
+        openTacticalPopup([{
+          badge: '💡 参謀からの人事提案 — 適材適所',
+          title: `${awakenCand.name} の「本部への配置転換」を検討してみませんか？`,
+          speakerOfficer: intelOff,
+          quote: `司令官、先ほどの作戦で前線では苦戦していた ${awakenCand.name} ですが、通信ログや戦術理論を見る限り「前線向きではないが、後方・本部なら活きる頭脳派」の可能性があります。`,
+          doneLabel: '🎖 昇進・配置転換タブを見る ▶',
+          bodyHtml: `
+            <ul>
+              <li><strong>現場⇔本部の配置転換：</strong>「🎖 昇進・配置転換」タブで2名をクリックすると、現場部隊長と本部参謀を入れ替えられます。</li>
+              <li><strong>適材適所の効果：</strong>実戦の恐怖に弱い頭脳派でも、本部スタッフへ回すと本来の分析力・理論力を発揮するかもしれません。</li>
+            </ul>
+          `
+        }], () => {
+          imTab = 'roster';
+          renderIntermission();
+        });
+      }
+    }
   }
 
   function renderIntermission() {
@@ -1135,7 +1237,12 @@ window.CIC = window.CIC || {};
         `;
       }).join('');
 
+      const expandGuideBanner = (campaign.stageIndex === 0 && !campaign.tutExpandDone && canExpand)
+        ? `<div style="margin-bottom:8px;padding:7px 10px;background:rgba(14,116,144,0.28);border:1px solid #38bdf8;border-radius:5px;font-size:11.5px;color:#e0f2fe;">💡 <strong>初回実践ガイド：</strong>右上の <strong>「➕ 中隊枠を増設 (260 Cr)」</strong> を押して、まずは第7隊（📡 レーダー・電子戦車隊）や第8隊（📦 兵站・補給車隊）を部隊に加えてみましょう！</div>`
+        : '';
+
       els.imTabContent.innerHTML = `
+        ${expandGuideBanner}
         <div class="im-grid-2">
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1279,17 +1386,23 @@ window.CIC = window.CIC || {};
     }
     // キャンペーン完走でHARD（地獄の中間管理職・人狼モード）を解放！
     const wasHardUnlocked = window.CIC.Storage && window.CIC.Storage.isHardUnlocked ? window.CIC.Storage.isHardUnlocked() : true;
-    const wasArchiveUnlocked = window.CIC.Storage && window.CIC.Storage.isArchiveUnlocked ? window.CIC.Storage.isArchiveUnlocked() : false;
+    const prevArchiveLv = (window.CIC.Storage && window.CIC.Storage.getArchiveClearance) ? window.CIC.Storage.getArchiveClearance() : 0;
     if (window.CIC.Storage && window.CIC.Storage.unlockHardMode) {
       window.CIC.Storage.unlockHardMode();
     }
-    const isHardClear = campaign && campaign.difficulty === 'hard';
-    if (isHardClear && window.CIC.Storage && window.CIC.Storage.unlockArchive) {
-      window.CIC.Storage.unlockArchive();
-    }
+    const diffNow = (campaign && campaign.difficulty) || 'normal';
+    const earnedArchLv = diffNow === 'hard' ? 3 : (diffNow === 'normal' ? 2 : 1);
+    const newArchiveLv = (window.CIC.Storage && window.CIC.Storage.grantArchiveClearance)
+      ? window.CIC.Storage.grantArchiveClearance(earnedArchLv)
+      : Math.max(prevArchiveLv, earnedArchLv);
     const justUnlockedHard = !wasHardUnlocked;
-    const justUnlockedArchive = isHardClear && !wasArchiveUnlocked;
-    const isArchiveAvailable = isHardClear || wasArchiveUnlocked;
+    const justRaisedArchive = newArchiveLv > prevArchiveLv;
+    const isArchiveAvailable = newArchiveLv >= 1;
+    const archUnlockText = newArchiveLv >= 3
+      ? '📂 【機密クリアランス最高位 Lv.3 達成】HARD完走！『独立市民連邦（CIC）機密歴史アーカイブ』全7章が完全開示されました！'
+      : (newArchiveLv === 2
+        ? '📂 【機密クリアランス Lv.2 昇格】NORMAL完走！『機密歴史アーカイブ』第0〜4章が開示されました！（第5〜6章はHARDクリアで完全開示）'
+        : '📂 【機密クリアランス Lv.1 付与】EASY完走！『機密歴史アーカイブ』第0〜2章が開示されました！（NORMAL / HARDクリアで続きが解放）');
     const finalSummary = window.CIC.Campaign.calculateCampaignFinalScore(campaign);
     if (window.CIC.Online) {
       window.CIC.Online.trackEvent('ending_reached', {
@@ -1357,7 +1470,7 @@ window.CIC = window.CIC || {};
 
     els.endingBody.innerHTML = `
       ${justUnlockedHard ? `<div style="background:linear-gradient(90deg,#581c87,#9f1239);border:1px solid #f472b6;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;">🔥 【新難易度解放】初回クリア達成！ タイトル画面で「HARD（地獄の中間管理職・人狼モード）」が選択可能になりました！</div>` : ''}
-      ${justUnlockedArchive ? `<div style="background:linear-gradient(90deg,#7f1d1d,#991b1b);border:1px solid #f87171;border-radius:6px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📂 【極秘アーカイブ解放】HARD完走達成！ 廃棄処分指定『独立市民連邦（CIC）機密歴史アーカイブ（全7章・PDF保存可）』が解放されました！</span><button class="btn" id="btnEndingOpenArchive" style="border-color:#fecaca;color:#fff;background:rgba(0,0,0,0.35);">📂 今すぐ読む</button></div>` : (isArchiveAvailable ? `<div style="margin-bottom:8px;text-align:right;"><button class="btn" id="btnEndingOpenArchive" style="border-color:#ef4444;color:#fecaca;background:rgba(153,27,27,0.3);">📂 機密アーカイブ（世界線設定集）を開く</button></div>` : '')}
+      ${justRaisedArchive ? `<div style="background:linear-gradient(90deg,#7f1d1d,#991b1b);border:1px solid #f87171;border-radius:6px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:#fff;font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>${archUnlockText}</span><button class="btn" id="btnEndingOpenArchive" style="border-color:#fecaca;color:#fff;background:rgba(0,0,0,0.35);">📂 今すぐ読む</button></div>` : (isArchiveAvailable ? `<div style="margin-bottom:8px;text-align:right;"><button class="btn" id="btnEndingOpenArchive" style="border-color:#ef4444;color:#fecaca;background:rgba(153,27,27,0.3);">📂 機密アーカイブ（Lv.${newArchiveLv}）を開く</button></div>` : '')}
       <div class="title-banner" style="margin-bottom:10px;">
         <div>
           <div style="font-size:12px;color:#93c5fd;">全6作戦 完走（勝利 ${wins}/6 ／ 真撃破 ${totalKills}隊・申告 ${totalClaimed}隊 ／ 誤射 ${totalFF}回 ／ 民間被害計 ${totalCivDmg}%）</div>
@@ -1367,7 +1480,7 @@ window.CIC = window.CIC || {};
         <div style="text-align:right;font-size:11.5px;min-width:220px;">
           <div style="font-size:11px;color:#fde047;">FINAL TOTAL SCORE</div>
           <div style="font-size:24px;font-weight:900;color:#fff;font-family:monospace;line-height:1.1;">${finalSummary.finalScore.toLocaleString()}</div>
-          <div style="margin-top:4px;">大本営発表: <strong style="color:#38bdf8;">${campaign.propagandaAdvantage}%</strong> ／ 真: <strong style="color:#4ade80;">${campaign.realAdvantage}%</strong></div>
+          <div style="margin-top:4px;">連邦広報発表: <strong style="color:#38bdf8;">${campaign.propagandaAdvantage}%</strong> ／ 真: <strong style="color:#4ade80;">${campaign.realAdvantage}%</strong></div>
         </div>
       </div>
 
@@ -1604,47 +1717,19 @@ window.CIC = window.CIC || {};
   function buildOp1TutorialPages() {
     const hqs = (sim && sim.state && sim.state.hqOfficers) || [];
     const opsOff = hqs.find(o => o.slotId === 'ops') || hqs[0] || null;
-    const intelOff = hqs.find(o => o.slotId === 'intel') || hqs[1] || opsOff;
     return [
       {
-        badge: '⏸ 戦術ポーズ中 — 実戦演習ガイド (1/3)',
-        title: '① まずは作戦盤と「部隊の動かし方」',
+        badge: '⏸ 戦術ポーズ中 — 実戦演習（体験型ガイド）',
+        title: '旅団CICへようこそ！ まずは「体験しながら」覚えましょう',
         speakerOfficer: opsOff,
-        quote: '司令官、第1作戦は実戦演習です。まずは時間を止めた状態で司令室の配置を確認しましょう。右側から接近する敵を撃退し、左端の司令部と市街地を守り抜くのが目標です！',
-        highlightIds: ['panelCenter', 'unitDock'],
+        quote: '司令官、第1作戦は実戦演習です。いきなり全部覚える必要はありません！ これから演習中に「決裁」「部下の癖と閻魔帳」「部隊移動と補給」の3つを実際に起こしますので、1つずつ体験してみましょう！',
+        highlightIds: ['panelCenter'],
+        doneLabel: '了解、実地演習スタート！ ▶',
         bodyHtml: `
           <ul>
-            <li><strong>部隊の移動：</strong>下部ドック（またはマップ上）の部隊をクリック選択 → 移動先セクターを<strong>右クリック</strong>で即移動します。</li>
-            <li><strong>回復と補給：</strong>耐久や弾薬が減った部隊を左端の<strong>旅団CIC司令部（HQ）</strong>へ戻すと急速回復します。</li>
-            <li><strong>いつでも一時停止：</strong>焦ったら <strong>Spaceキー</strong> でいつでも時間を止められます！</li>
-          </ul>
-        `
-      },
-      {
-        badge: '⏸ 戦術ポーズ中 — 実戦演習ガイド (2/3)',
-        title: '② 左側の「決裁トレイ」と「委任権限」を試してみよう',
-        speakerOfficer: intelOff,
-        quote: '現場からの要請は左上の「決裁待ちトレイ」に届きます。今は本部4名とも「報告」設定ですが、第1作戦は演習ですので、慣れるためにもまずは作戦指揮や情報分析を「一任」に切り替えてみてください！',
-        highlightIds: ['panelLeft'],
-        bodyHtml: `
-          <ul>
-            <li><strong>まずは「一任」を試そう（左下）：</strong>初期状態は4名とも<strong>「報告」</strong>です。演習のうちに<strong>作戦参謀（桐生）や情報分析官（神崎）を「一任」</strong>にして動きを体感してみましょう！（切替時の部下のリアクションにも注目です）</li>
-            <li><strong>3つの権限の使い分け：</strong><strong>「一任」</strong>＝参謀が自動処理（頭越し直接指示は不満）、<strong>「報告」</strong>＝司令官が決裁（時間切れ放置は厳禁！）、<strong>「統制」</strong>＝司令官直轄（作戦中不可逆）。</li>
-            <li><strong>第1作戦は安全演習：</strong><strong>誤報・偽無線・味方誤射は発生しません</strong>。まずは気楽に操作を試してみてください！</li>
-          </ul>
-        `
-      },
-      {
-        badge: '⏸ 戦術ポーズ中 — 実戦演習ガイド (3/3)',
-        title: '③ 右側の通信ログから「閻魔帳」にメモしよう',
-        speakerOfficer: intelOff,
-        quote: '部下たちの本当の性格や実力は履歴書には載っていません。右側の通信ログでの言動を観察し、名前をクリックして「閻魔帳」にメモしておくと、第2作戦以降の人事異動や裏切り者見抜きで大活躍しますよ。',
-        highlightIds: ['panelRight'],
-        doneLabel: '了解、作戦を開始する！ ▶',
-        bodyHtml: `
-          <ul>
-            <li><strong>名前クリックで「閻魔帳」：</strong>「報告が正確」「熟考で初動が遅い」「大げさ」など付箋メモを残せます。</li>
-            <li><strong>第1作戦の注目ポイント：</strong>隊長の反応速度（即応か熟考か）や、誰が冷静で誰が熱いのか観察してみましょう！</li>
+            <li><strong>目標：</strong>右から迫る演習標的を撃退し、左端の<strong>旅団CIC司令部（HQ）</strong>と市街地を守り抜くこと。</li>
+            <li><strong>安全演習：</strong>第1作戦では<strong>誤報・偽無線・味方誤射は発生しません</strong>。</li>
+            <li><strong>困ったら一時停止：</strong>いつでも <strong>Spaceキー</strong> で時間を止めてじっくり考えられます（文字が小さい時は上部の <strong>🔍文字</strong> ボタンで拡大できます）。</li>
           </ul>
         `
       }
@@ -1823,6 +1908,27 @@ window.CIC = window.CIC || {};
       });
     }
 
+    // 文字サイズ切替（標準 / 大きめ：localStorage保存）
+    const btnFontScale = document.getElementById('btnFontScale');
+    const applyFontScale = (isLarge) => {
+      document.body.classList.toggle('font-large', !!isLarge);
+      if (btnFontScale) {
+        btnFontScale.textContent = isLarge ? '🔍文字:大' : '🔍文字:標準';
+        btnFontScale.classList.toggle('primary', !!isLarge);
+      }
+    };
+    try {
+      applyFontScale(localStorage.getItem('cic_font_large_v1') === '1');
+    } catch (e) {}
+    if (btnFontScale) {
+      btnFontScale.addEventListener('click', () => {
+        if (window.CIC.Audio) window.CIC.Audio.click();
+        const next = !document.body.classList.contains('font-large');
+        applyFontScale(next);
+        try { localStorage.setItem('cic_font_large_v1', next ? '1' : '0'); } catch (e) {}
+      });
+    }
+
     // タイトル・ランキング・ギャラリーボタン
     els.btnTitleNew.addEventListener('click', () => {
       if (window.CIC.Audio) window.CIC.Audio.click();
@@ -1903,7 +2009,7 @@ window.CIC = window.CIC || {};
       btnPrintArchivePdf.addEventListener('click', () => {
         if (window.CIC.Audio) window.CIC.Audio.click();
         if (window.CIC.Archive && window.CIC.Archive.openPrintablePdf) {
-          window.CIC.Archive.openPrintablePdf();
+          window.CIC.Archive.openPrintablePdf(getCurrentArchiveClearance());
         }
       });
     }
@@ -2432,9 +2538,29 @@ window.CIC = window.CIC || {};
       if (expBtn && !expBtn.disabled) {
         if (campaign.budget >= 260 && window.CIC.Campaign.expandFieldSlot(campaign)) {
           campaign.budget -= 260;
+          const isFirstExpandTut = (campaign.stageIndex === 0 && !campaign.tutExpandDone);
+          if (isFirstExpandTut) campaign.tutExpandDone = true;
           if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
           if (window.CIC.Audio) window.CIC.Audio.cashRegister();
           renderIntermission();
+          if (isFirstExpandTut) {
+            const opsOff = (campaign.roster && campaign.roster.hqOfficers && campaign.roster.hqOfficers[0]) || null;
+            const addedOff = campaign.roster.fieldOfficers[campaign.roster.fieldOfficers.length - 1];
+            openTacticalPopup([{
+              badge: '✅ 初回ガイド完了 — 編成拡張成功！',
+              title: `${addedOff ? addedOff.slotLabel : '新設中隊'} の編入が完了しました！`,
+              speakerOfficer: opsOff,
+              quote: `お見事です司令官！ 新設中隊には人材プールから自動的に隊長（${addedOff ? addedOff.name : '新任隊長'}）が配属されます。予算に余裕があれば8隊目も増設できますよ！`,
+              doneLabel: '了解、残りの準備を進める ▶',
+              bodyHtml: `
+                <ul>
+                  <li><strong>💰 陳情・設備投資タブ：</strong>部下からの陳情（承認で士気UP＆強化）や、センサー・兵站の設備投資を行えます。</li>
+                  <li><strong>📊 組織サーベイ・福利厚生タブ：</strong>匿名アンケートで不満が高まっていたら、福利厚生でケアしておきましょう。</li>
+                  <li><strong>準備ができたら：</strong>右上の青いボタンから <strong>OP-02（本番）</strong> へ出撃できます！</li>
+                </ul>
+              `
+            }]);
+          }
         }
         return;
       }

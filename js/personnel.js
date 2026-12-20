@@ -183,7 +183,7 @@ window.CIC.Personnel = (function () {
       _h: hidden,
       // プレイヤーが見られる人事ファイル（建前・過去履歴）
       bio: {
-        academy: p.academy || pick(['陸軍士官学校 首席卒', '陸軍士官学校 卒', '一般幹部候補生 卒', '下士官叩き上げ', '防衛大学校 情報科卒']),
+        academy: p.academy || pick(['陸軍士官学校（仏語課程）首席卒', '陸軍士官学校（仏語課程）卒', '一般幹部候補生（海外大・英語課程卒）', '一般幹部候補生（私立大・仏英課程卒）', '一般幹部候補生（公立大・CIC語課程卒）', '下士官叩き上げ']),
         history: generateCareerHistory(hidden),
         bossComment: p.bossComment || generateBossComment(hidden)
       },
@@ -210,7 +210,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '鈴木 翔太', rank: '中尉', age: 27, roleType: 'field', slotId: 'u2', slotLabel: '第2歩兵中隊',
-        academy: '陸軍士官学校 首席卒',
+        academy: '陸軍士官学校（仏語課程）首席卒',
         portraitStyle: { bg: '#16283f', skin: '#f7d2b4', hair: '#1e293b', uniform: '#3b5249', gear: 'cap', eye: '#0f172a', accent: '#38bdf8' },
         // 士官学校首席だが低胆力×低反射（机上は優秀だが実戦でパニック＆初動が遅い）
         courage: 22, optimism: 25, autonomy: 35, tactics: 52, analysis: 68, ambition: 60, reflex: 38, trust: 68,
@@ -218,7 +218,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '真田 竜馬', rank: '大尉', age: 34, roleType: 'field', slotId: 'u3', slotLabel: '第3機械化歩兵',
-        academy: '一般幹部候補生 卒',
+        academy: '一般幹部候補生（私立大・仏英課程卒）',
         portraitStyle: { bg: '#262818', skin: '#eab990', hair: '#451a03', uniform: '#4d5d42', gear: 'goggles', eye: '#0f172a', accent: '#facc15' },
         // 高楽観・根性論（「無理は嘘つきの言葉」タイプ！損害を過小報告して限界まで突っ張る）
         courage: 76, optimism: 90, autonomy: 62, tactics: 66, analysis: 34, ambition: 65, reflex: 72, trust: 70,
@@ -226,7 +226,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '橘 凛', rank: '大尉', age: 31, roleType: 'field', slotId: 'u4', slotLabel: '第4偵察中隊',
-        academy: '防衛大学校 情報科卒',
+        academy: '陸軍士官学校（仏語課程）卒',
         portraitStyle: { bg: '#122c2a', skin: '#f8d6bc', hair: '#0f766e', uniform: '#1f2937', gear: 'headset', eye: '#0f172a', accent: '#22c55e', longHair: true },
         // 高胆力×高分析力：寡黙だが報告の精度が極めて高い名偵察隊長
         courage: 84, optimism: 32, autonomy: 40, tactics: 76, analysis: 88, ambition: 42, reflex: 66, trust: 65,
@@ -234,7 +234,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '阿部 健一', rank: '少佐', age: 41, roleType: 'field', slotId: 'u5', slotLabel: '第5自走砲中隊',
-        academy: '陸軍士官学校 卒',
+        academy: '陸軍士官学校（仏語課程）卒',
         portraitStyle: { bg: '#2e1d16', skin: '#dfa67c', hair: '#52525b', uniform: '#3f4a3c', gear: 'beret', eye: '#0f172a', accent: '#ef4444', beard: true },
         // 高独断性×高反射：命令待ちを嫌い、即断で勝手に撃つ・動く
         courage: 70, optimism: 64, autonomy: 84, tactics: 72, analysis: 46, ambition: 70, reflex: 78, trust: 60,
@@ -242,7 +242,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '白石 悠真', rank: '大尉', age: 29, roleType: 'field', slotId: 'u6', slotLabel: '第6防空・機動隊',
-        academy: '陸軍士官学校 卒',
+        academy: '一般幹部候補生（海外大・英語課程卒）',
         portraitStyle: { bg: '#1e2436', skin: '#f5d2b6', hair: '#334155', uniform: '#334155', gear: 'glasses', eye: '#0f172a', accent: '#94a3b8' },
         // 一見すると礼儀正しく堅実な優等生だが、実は新政権シンパ（弱内通者：moleLevel=1）！
         courage: 64, optimism: 48, autonomy: 46, tactics: 72, analysis: 70, ambition: 62, reflex: 64, trust: 72,
@@ -255,7 +255,7 @@ window.CIC.Personnel = (function () {
     const hqPresets = [
       {
         name: '桐生 悟', rank: '中佐', age: 39, roleType: 'hq', slotId: 'ops', slotLabel: '作戦参謀',
-        academy: '陸軍士官学校 首席卒',
+        academy: '陸軍士官学校（仏語課程）首席卒',
         portraitStyle: { bg: '#132a36', skin: '#f4cba8', hair: '#1e3a5f', uniform: '#1e293b', gear: 'glasses', eye: '#0f172a', accent: '#38bdf8' },
         // 高戦術眼×高反射×高楽観（即断エリート！「俺ならできたからお前もできるはずだ」）
         courage: 86, optimism: 78, autonomy: 76, tactics: 90, analysis: 66, ambition: 82, reflex: 82, trust: 66,
@@ -263,7 +263,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '神崎 玲奈', rank: '少佐', age: 33, roleType: 'hq', slotId: 'intel', slotLabel: '情報分析官',
-        academy: '防衛大学校 情報科卒',
+        academy: '陸軍士官学校（仏語課程）卒',
         portraitStyle: { bg: '#18243a', skin: '#f7d3b7', hair: '#4c1d95', uniform: '#1e293b', gear: 'glasses', eye: '#0f172a', accent: '#a855f7', longHair: true },
         // 高分析力×低反射（熟考型）：本部では最強だが、前線に出すと考え込んでいる間に撃たれて危険！
         courage: 72, optimism: 28, autonomy: 42, tactics: 60, analysis: 92, ambition: 52, reflex: 34, trust: 70,
@@ -271,7 +271,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '前田 浩二', rank: '少佐', age: 44, roleType: 'hq', slotId: 'ew', slotLabel: '電子・偵察担当',
-        academy: '後方兵站 出身',
+        academy: '一般幹部候補生（公立大・CIC語課程卒）',
         portraitStyle: { bg: '#26231c', skin: '#dfa77d', hair: '#94a3b8', uniform: '#334155', gear: 'beret', eye: '#0f172a', accent: '#fbbf24' },
         // 高楽観×低分析×低反射：のんびりマイペースで現場のSOSを握りつぶしがち
         courage: 55, optimism: 84, autonomy: 48, tactics: 40, analysis: 34, ambition: 74, reflex: 35, trust: 68,
@@ -279,7 +279,7 @@ window.CIC.Personnel = (function () {
       },
       {
         name: '伊達 正人', rank: '大尉', age: 35, roleType: 'hq', slotId: 'fire', slotLabel: '火力・兵站参謀',
-        academy: '陸軍士官学校 卒',
+        academy: '陸軍士官学校（仏語課程）卒',
         portraitStyle: { bg: '#132440', skin: '#f2c7a2', hair: '#111827', uniform: '#1e3a5f', gear: 'visor', eye: '#0f172a', accent: '#f59e0b' },
         // 高向上心×高反射×やや高独断：決断が速すぎる即断型（前線適性◎、本部だと早とちりリスク）
         courage: 75, optimism: 60, autonomy: 72, tactics: 76, analysis: 62, ambition: 84, reflex: 86, trust: 70,
@@ -304,7 +304,7 @@ window.CIC.Personnel = (function () {
     const pool = [
       createRandomOfficer('p_shimizu', {
         name: '清水 沙織', rank: '大尉', age: 30, roleType: 'field',
-        academy: '一般幹部候補生 卒',
+        academy: '一般幹部候補生（私立大・仏英課程卒）',
         portraitStyle: { bg: '#1f2238', skin: '#f7d3b7', hair: '#312e81', uniform: '#334155', gear: 'helmet', eye: '#0f172a', accent: '#60a5fa', longHair: true },
         courage: 68, optimism: 44, autonomy: 32, tactics: 74, analysis: 72, ambition: 50, reflex: 62, trust: 74,
         bossComment: '「規律正しく報告も丁寧。派手さはありませんが、防衛戦では最も計算できる指揮官です」'
@@ -346,14 +346,14 @@ window.CIC.Personnel = (function () {
         idx: moleHqIdx,
         roleType: 'hq',
         rank: '少佐',
-        academy: '陸軍士官学校 首席卒',
+        academy: '陸軍士官学校（仏語課程）首席卒',
         bossComment: '「新政権の安全保障委員会からも高く評価される切れ者。過度な武力行使を控える洗練された政治的バランス感覚の持ち主です」'
       },
       {
         idx: moleFieldIdx,
         roleType: 'field',
         rank: '大尉',
-        academy: '防衛大学校 首席卒',
+        academy: '陸軍士官学校（仏語課程）首席卒',
         bossComment: '「新政権の軍政改革派から推薦を受けた逸材。民間施設への配慮や省エネ運用への意識が極めて高い近代的指揮官です」'
       }
     ];

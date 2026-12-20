@@ -358,9 +358,12 @@ window.CIC.Sim = (function () {
       { at: 262, sector: 'se_road', type: 'tank', count: 3, target: 'city' }
     ])));
 
-    // ドラマを生むイベント（練習戦は誤報・偽無線なし！ OP-02〜05は偽無線を最低1回保証）
+    // ドラマを生むイベント（練習戦は3段階の実地体験チュートリアル！ OP-02〜05は偽無線を最低1回保証）
     const SCRIPTED_EVENTS = isPractice ? [
-      { at: 55, type: 'ambitious_proposal_event' }
+      { at: 12, type: 'op1_tut_decision' },
+      { at: 36, type: 'op1_tut_enma' },
+      { at: 62, type: 'op1_tut_move' },
+      { at: 85, type: 'ambitious_proposal_event' }
     ] : (() => {
       const evs = [
         { at: 16 + Math.floor(Math.random() * 14), type: 'panic_overreport_event' },
@@ -890,7 +893,7 @@ window.CIC.Sim = (function () {
         ];
       });
 
-      // ⑦-6 ポピュリズム個人主義社会の日常雑談（OP-02〜05：15歳自由改姓・卒業資格売買・給付金政治）
+      // ⑦-6 ポピュリズム個人主義社会の日常雑談（OP-02〜05：15歳自由改姓・社会契約負債・逃げられない現場）
       addIf('banter_populism_life', stage.id >= 2 && stage.id <= 5 && bAsker && bHist && bPunch, () => {
         const pFem = isFemaleName(bPunch.officer);
         return [
@@ -898,14 +901,14 @@ window.CIC.Sim = (function () {
             delay: 0,
             off: bAsker.off,
             unitId: bAsker.unitId,
-            text: `そういえば俺、15歳で住民票の苗字を登録するとき結構迷ったんすよね〜。まあ学校の卒業資格は金で買えたから進路はラクでしたけど！`,
+            text: `そういえば俺、15歳で住民票の苗字を登録するとき電子約款なんて1行も読まずに「同意」押したんすよね〜！ まあ公立大のCIC語課程もラクだったし、ノリっすよノリ！`,
             sev: 'intel'
           },
           {
             delay: 2.8,
             off: bHist.off,
             unitId: bHist.unitId,
-            text: `……私は特待枠で必死に勉強したんですけどね。家制度を廃止したはずなのに、まともな教育は家庭教師か海外留学頼みって皮肉な時代ですよ。`,
+            text: `……私は隅々まで読みましたよ。拒否すれば15歳に払えるはずもない公教育費と生涯福祉費を一括請求される『社会契約負債』の約款ですから、結局押すしかなかったんです。最初から詰んでいるんですよ、この連邦は。`,
             sev: 'intel'
           },
           {
@@ -913,8 +916,128 @@ window.CIC.Sim = (function () {
             off: bPunch.officer,
             unitId: bPunch.id,
             text: pFem
-              ? `どうせ選挙前の給付金と人気取りしか頭にない連中が作った制度ですよ。私たちは目の前の戦線を守るだけです。`
-              : `どうせ選挙前の給付金と人気取りしか頭にねえ連中が作った制度だ。俺たちは目の前の戦線を守るだけだな。`,
+              ? `国外へ逃げる道すら借金で塞がれているわけですね……。どうせ選挙前の給付金と人気取りしか頭にない連中が作った制度です、私たちは目の前の戦線を守るだけです。`
+              : `国外へ逃げる道すら借金で塞がれてるってわけか……。どうせ選挙前の給付金と人気取りしか頭にねえ連中が作った制度だ、俺たちは目の前の戦線を守るだけだな。`,
+            sev: 'intel'
+          }
+        ];
+      });
+
+      // ⑦-7 教育格差の日常雑談（OP-02〜05：公立大CIC語課程 vs 私立大仏英課程 vs 陸軍士官学校特待）
+      const allEduActors = state.hqOfficers.map(o => ({ off: o, unitId: null })).concat(aliveUnits.map(u => ({ off: u.officer, unitId: u.id })))
+        .filter(x => x.off && !x.off.isNepotismSon && x.off.bio && x.off.bio.academy);
+      const eduPub = allEduActors.find(x => x.off.bio.academy.includes('公立大'));
+      const eduPriv = allEduActors.find(x => x.off.bio.academy.includes('私立大') && (!eduPub || x.off.id !== eduPub.off.id));
+      const eduAcad = allEduActors.find(x => x.off.bio.academy.includes('陸軍士官学校') && (!eduPub || x.off.id !== eduPub.off.id) && (!eduPriv || x.off.id !== eduPriv.off.id));
+      addIf('banter_edu_gap', stage.id >= 2 && stage.id <= 5 && eduPub && eduPriv && eduAcad, () => {
+        const pubFem = isFemaleName(eduPub.off);
+        const privFem = isFemaleName(eduPriv.off);
+        return [
+          {
+            delay: 0,
+            off: eduPub.off,
+            unitId: eduPub.unitId,
+            text: pubFem
+              ? `そういえば私の出た公立大のCIC語課程なんて、授業中ずっと雑談してても落第ゼロで楽勝でしたよ〜♪ 卒業免状代だけ払えばOKですし！`
+              : `いや〜俺の出た公立大のCIC語課程なんて、授業中ずっと雑談してても落第ゼロで楽勝だったんすよね〜！ 卒業免状代だけ払えばOKだし！`,
+            sev: 'intel'
+          },
+          {
+            delay: 2.8,
+            off: eduPriv.off,
+            unitId: eduPriv.unitId,
+            text: privFem
+              ? `うらやましくありませんよ！ 私は私立大だったので仏語と英語でちゃんと授業はありましたが、授業料が死ぬほど高くて本当に大変だったんですから！`
+              : `うらやましくねえよ！ こっちは私立大だったから仏語と英語でちゃんと授業はあったけど、授業料が死ぬほど高くて地獄を見たんだぞ！`,
+            sev: 'intel'
+          },
+          {
+            delay: 5.6,
+            off: eduAcad.off,
+            unitId: eduAcad.unitId,
+            text: `……学級崩壊した公立を避けるには高額な私立か、士官学校の特待枠に潜り込むしかない。これが平等を謳う連邦の現実ですからね。`,
+            sev: 'intel'
+          }
+        ];
+      });
+
+      // ⑦-8 国際ランキング最上位＆「世界で最も清廉な契約国家」の闇（OP-03〜05：優等生/楽観派 × 情報分析官 × 叩き上げ/現場実務派）
+      const rankAsker = fTopGrad ? { off: fTopGrad.officer, unitId: fTopGrad.id, isTopGrad: true } : (bAsker ? { off: bAsker.off, unitId: bAsker.unitId, isTopGrad: false } : null);
+      const rankIntel = (hIntel && (!rankAsker || hIntel.id !== rankAsker.off.id)) ? { off: hIntel, unitId: null } : null;
+      const rankPunchUnit = (fRough && (!rankAsker || fRough.officer.id !== rankAsker.off.id) && (!rankIntel || fRough.officer.id !== rankIntel.off.id))
+        ? fRough
+        : aliveUnits.find(u => (!rankAsker || u.officer.id !== rankAsker.off.id) && (!rankIntel || u.officer.id !== rankIntel.off.id));
+      addIf('banter_clean_ranking', stage.id >= 3 && stage.id <= 5 && rankAsker && rankIntel && rankPunchUnit, () => {
+        const askFem = isFemaleName(rankAsker.off);
+        const punchFem = isFemaleName(rankPunchUnit.officer);
+        const askLine = rankAsker.isTopGrad
+          ? `……国際機関やNGOが毎年発表する世界ランキングでも常に最上位で、『世界で最も清廉な契約国家』って学校で習ったんですけどねぇ……今のこの上層部のコネやら政治介入、一体何なんですか……`
+          : (askFem
+            ? `そういえば、国際機関やNGOが毎年発表する世界ランキングでも常に最上位で、『世界で最も清廉な契約国家』って学校で習ったんですけどねぇ……現場のこの有様、どうなってるんでしょう？`
+            : `いや〜、国際機関やNGOが毎年発表する世界ランキングでも常に最上位で、『世界で最も清廉な契約国家』って学校で習ったんすけどねぇ……現場のこの有様、どうなってんすか？`);
+        return [
+          {
+            delay: 0,
+            off: rankAsker.off,
+            unitId: rankAsker.unitId,
+            text: askLine,
+            sev: 'intel'
+          },
+          {
+            delay: 2.8,
+            off: rankIntel.off,
+            unitId: rankIntel.unitId,
+            text: `……多国籍資本の免税ロビーも寄付金コネも『合法な契約』扱いで違法腐敗に計上されませんし、採点する国際NGO自体が『模範市民』の身内ですからね。フランス語の報告書の上では、我が国は今も世界で最も清廉な模範先進国ですよ。`,
+            sev: 'intel'
+          },
+          {
+            delay: 5.6,
+            off: rankPunchUnit.officer,
+            unitId: rankPunchUnit.id,
+            text: punchFem
+              ? `立派な国際ランキングですね。でも敵の戦車はランキング表では止まりませんよ。……弾薬の代わりに『人権アワード』を投げつけるわけにもいきませんしね。`
+              : `ハッ、立派な国際ランキングだな。だが敵の戦車はランキング表じゃ止まらねえ。……弾薬の代わりに『人権アワード』でも投げつけるわけにゃいかねえしな。`,
+            sev: 'intel'
+          }
+        ];
+      });
+
+      // ⑦-9 社会契約負債の完済脱出願望と「元本自動増加」の絶望（OP-03〜05：現場組［非内通者］ × 情報分析官）
+      const debtRebel = [fRogue, fAmb, fRough].find(u => u && (u.officer.moleLevel || 0) === 0 && !u.officer.isNepotismSon) || null;
+      const debtIntel = (hIntel && (!debtRebel || hIntel.id !== debtRebel.officer.id)) ? hIntel : null;
+      addIf('banter_debt_escape', stage.id >= 3 && stage.id <= 5 && debtRebel && debtIntel, () => {
+        const drFem = isFemaleName(debtRebel.officer);
+        return [
+          {
+            delay: 0,
+            off: debtRebel.officer,
+            unitId: debtRebel.id,
+            text: drFem
+              ? `……この戦いで手柄を立てて『社会契約負債』を完済したら、こんな連邦とっとと出て行ってやりますよ！`
+              : `チッ……この戦いで手柄を立てて『社会契約負債』を完済したら、こんな連邦とっとと出て行ってやるぜ！`,
+            sev: 'intel'
+          },
+          {
+            delay: 2.8,
+            off: debtIntel,
+            unitId: null,
+            text: `……お気持ちは分かりますが、政権が選挙前に給付金を増やすたび『将来見込み負担額』の元本が自動再計算されて増える仕組みですよ。完済する頃には、もう杖をついている計算です。`,
+            sev: 'intel'
+          },
+          {
+            delay: 5.8,
+            off: debtRebel.officer,
+            unitId: debtRebel.id,
+            text: drFem
+              ? `……冗談じゃありませんよ、利子じゃなくて元本が勝手に増える借金なんて聞いたことがありません！！`
+              : `……ふざけんなよ、利子じゃなくて元本が勝手に増える借金なんて聞いたことねえぞ！！`,
+            sev: 'warn'
+          },
+          {
+            delay: 8.6,
+            off: debtIntel,
+            unitId: null,
+            text: `……国が国民から借りる国債ではなく、市民が国家へ借金をする形に付け替えることで、国の財政収支は常に黒字を維持できるんですよ。……数字のマジックです。ツケを払わされるのは、逃げられない私たちですが。`,
             sev: 'intel'
           }
         ];
@@ -2997,6 +3120,138 @@ window.CIC.Sim = (function () {
         }
       }
 
+      // OP-01 実践チュートリアル3段階（実際に問題・場面を起こして自動ポーズ＆ハイライトで体験させる！）
+      if (ev.type === 'op1_tut_decision') {
+        const targetSec = SECTORS.find(s => s.id === 'ridge') || SECTORS[1];
+        const reqU = state.units.find(u => u.alive) || state.units[0];
+        addDecision({
+          title: '【演習・模擬砲撃要請】東部高地の演習標的へ精密砲撃支援',
+          domain: 'fire',
+          forceManual: true,
+          senderOfficer: reqU ? reqU.officer : null,
+          advisorNote: '作戦参謀 桐生: 「実地演習の最初の決裁です！ 左上の『承認』を押して砲撃支援を許可してみてください（演習につき誤射はありません）」',
+          severity: 'intel',
+          onApprove: () => {
+            executeArtillery(targetSec.x, targetSec.y, false, false, null);
+            addLog({
+              channel: 'summary',
+              officerId: hqMap.ops ? hqMap.ops.id : null,
+              sender: `作戦参謀 ${hqMap.ops ? hqMap.ops.name : '本部'}`,
+              text: `【演習決裁・承認】見事な初決裁です司令官！ 模擬砲撃の着弾を確認しました。`,
+              severity: 'intel'
+            });
+            state.pendingPopup = {
+              badge: '⏸ 実地演習 (1/3 完了) — 権限委任のコツ',
+              title: '見事な初決裁です！ 次は「一任」も試してみましょう',
+              speakerOfficer: hqMap.ops || null,
+              quote: '見事な初決裁です司令官！ なお左下の本部スタッフを「一任」にしておけば、今後は参謀が自動で決裁や部隊配置を捌いてくれますよ。',
+              highlightIds: ['hqList'],
+              doneLabel: '了解、作戦を続ける ▶',
+              bodyHtml: `
+                <ul>
+                  <li><strong>「一任」で負担軽減：</strong>作戦指揮や情報分析を「一任」にすると、参謀が自律的に動いてくれます（切替時の部下のリアクションにも注目！）。</li>
+                  <li><strong>「報告」と「統制」：</strong>自分で判断したい領域は「報告」、暴走を防ぎたい相手には「統制」（作戦中不可逆）を使い分けましょう。</li>
+                </ul>
+              `
+            };
+          },
+          onReject: () => {
+            addLog({
+              channel: 'summary',
+              officerId: hqMap.ops ? hqMap.ops.id : null,
+              sender: `作戦参謀 ${hqMap.ops ? hqMap.ops.name : '本部'}`,
+              text: `【演習決裁・却下】砲弾温存の判断ですね！ 本番では怪しい要請を却下して誤射を防ぐことも重要です。`,
+              severity: 'intel'
+            });
+            state.pendingPopup = {
+              badge: '⏸ 実地演習 (1/3 完了) — 権限委任のコツ',
+              title: '冷静な却下判断です！ 「一任」も試してみましょう',
+              speakerOfficer: hqMap.ops || null,
+              quote: '砲弾温存の判断ですね！ 本番では怪しい要請を「却下」して誤射を防ぐのも重要です。なお左下の本部スタッフを「一任」にしておけば、今後は参謀が自動で決裁や配置を捌いてくれますよ。',
+              highlightIds: ['hqList'],
+              doneLabel: '了解、作戦を続ける ▶',
+              bodyHtml: `
+                <ul>
+                  <li><strong>「一任」で負担軽減：</strong>作戦指揮や情報分析を「一任」にすると、参謀が自律的に動いてくれます。</li>
+                  <li><strong>「報告」と「統制」：</strong>自分で判断したい領域は「報告」、暴走を防ぎたい相手には「統制」（作戦中不可逆）を使い分けましょう。</li>
+                </ul>
+              `
+            };
+          }
+        });
+        state.pendingPopup = {
+          badge: '⏸ 実地演習 (1/3) — 決裁トレイ',
+          title: '① 左上に「決裁案件」が届きました！',
+          speakerOfficer: hqMap.ops || null,
+          quote: 'ほら、左上の「決裁待ちトレイ」に前線から模擬砲撃要請が届きました！ まずは「承認」（または「却下」）を押して処理してみましょう！',
+          highlightIds: ['panelLeft'],
+          doneLabel: '了解、決裁を処理する ▶',
+          bodyHtml: `
+            <ul>
+              <li><strong>決裁の処理：</strong>左上の案件カードで<strong>「承認」</strong>（または「却下」）をクリックします。時間切れ放置は厳禁です。</li>
+              <li><strong>第1作戦は安全演習：</strong>誤射は発生しませんので、まずは気軽に操作を試してみてください。</li>
+            </ul>
+          `
+        };
+      }
+
+      if (ev.type === 'op1_tut_enma') {
+        const suzukiU = state.units.find(u => u.alive && u.officer && u.officer.name === '鈴木 翔太') || state.units.find(u => u.alive);
+        const intelOff = hqMap.intel || state.hqOfficers[1] || null;
+        if (suzukiU) {
+          addLog({
+            channel: 'raw',
+            officerId: suzukiU.officer.id,
+            unitId: suzukiU.id,
+            sender: `${suzukiU.name} ${suzukiU.officer.name}`,
+            text: `【演習報告】て、敵の重戦車大隊……えっ、8両以上！？ もう持ちません、今すぐ全砲兵を！！`,
+            severity: 'warn'
+          });
+        }
+        if (intelOff) {
+          addLog({
+            channel: 'summary',
+            officerId: intelOff.id,
+            sender: `情報分析官 ${intelOff.name}`,
+            text: `【違和感メモ】${suzukiU ? suzukiU.officer.name : '前線'}の報告、かなり慌てた口調ですね……。パニック状態の報告数字をそのまま信じてよいのか、慎重に見極める必要があります。`,
+            severity: 'intel'
+          });
+        }
+        state.pendingPopup = {
+          badge: '⏸ 実地演習 (2/3) — 通信ログの観察 ＆ 閻魔帳',
+          title: '② 右の通信ログで部下の「動揺」が出ました！',
+          speakerOfficer: intelOff,
+          quote: `今、右の通信ログで部下がかなりパニックになっていますよね。こうした報告の数字をそのまま信じるかどうかがポイントです。今回のケースも、${suzukiU ? suzukiU.officer.name : '現場'}が数字を過剰に報告している可能性があります。気づいた傾向は『閻魔帳』にメモしておきましょう！`,
+          highlightIds: ['panelRight'],
+          doneLabel: '了解、ログと閻魔帳を見る ▶',
+          bodyHtml: `
+            <ul>
+              <li><strong>報告を鵜呑みにしない：</strong>部下の隠し性格は一生非公開です。パニック時の誇張や強がり隠蔽など、口調と戦況から傾向を読み解きます。</li>
+              <li><strong>名前クリックで『閻魔帳』：</strong>ログや部隊カードの<strong>将校名をクリック</strong>すると付箋・メモを残せます（全周回で共有保存！）。</li>
+              <li><strong>重要ログの見分け方：</strong>紫帯（★重要兆候）や黄帯（🏛政治/注目）のログは特に要チェックです。</li>
+            </ul>
+          `
+        };
+      }
+
+      if (ev.type === 'op1_tut_move') {
+        state.pendingPopup = {
+          badge: '⏸ 実地演習 (3/3) — 部隊移動 ＆ HQ回復補給',
+          title: '③ 部隊の移動と「HQ回復補給」で実地ガイド完了！',
+          speakerOfficer: hqMap.ops || null,
+          quote: '最後に部隊の動かし方です。下部ドックから部隊をクリック選択 → マップ上のセクターを右クリックで即移動！ 減った弾薬や耐久は左端のHQへ戻せば回復します。',
+          highlightIds: ['panelCenter', 'unitDock'],
+          doneLabel: '了解、演習を最後まで指揮する！ ▶',
+          bodyHtml: `
+            <ul>
+              <li><strong>移動指示：</strong>下部ドック（またはマップ）で部隊を選択 → 行き先のセクターを<strong>右クリック</strong>。</li>
+              <li><strong>補給と回復：</strong>左端の<strong>旅団CIC司令部（HQ）</strong>へ戻すと耐久・弾薬が急速回復します。</li>
+              <li><strong>あとは本番さながらに：</strong>焦ったら<strong>Spaceキー</strong>でいつでも一時停止できます。作戦終了後の<strong>「答え合わせAAR」</strong>までぜひ体験してみてください！</li>
+            </ul>
+          `
+        };
+      }
+
       // OP-03 ご子息「九条 麗司」の暴走イベント3種（fireをmanual＝完全統制にすれば全て阻止可能！）
       if (ev.type === 'nepotism_rogue_artillery') {
         const son = hqMap.fire;
@@ -3116,8 +3371,8 @@ window.CIC.Sim = (function () {
             title: '【上層部照会】ご子息（九条麗司）の活躍ぶりに関する至急電話報告',
             note: '国防大臣秘書官: 「大臣がご子息の活躍を気にかけておられます！ 司令官ご本人から直接ご説明を！（※承認すると22秒間、電話対応で決裁・直接操作不可。代わりに上層部評価+5% / +50 Cr）」',
             nags: [
-              `もしもし司令官、大臣が大変お気に掛けておられましてね。ご子息の麗司くん、ちゃんと冷暖房の効いた個室にいますよね？ まさか寒い部屋じゃないですよね？`,
-              `それと、麗司くんが『砲撃ってカッコいい』って張り切っていたそうじゃないですか。現場の連中が変に口出ししてやる気を削いでないか、逐一報告してくださいね？`,
+              `もしもし司令官、大臣が大変お気に掛けておられましてね。文民統制枠の市民中尉――つまり貴官ら通常佐官より実質2階級上扱いの麗司くん、ちゃんと冷暖房の効いた個室にいますよね？`,
+              `それと、麗司くんは学生時代に論文を大学紀要（SNS版）に毎日投稿して年間被引用100万回を叩き出したMBAホルダーの逸材ですからね。現場の連中が変に口出ししてやる気を削いでないか、逐一報告してくださいね？`,
               `ええ、ええ、戦況も大事ですが大臣のお気持ちが一番大事ですからね。特別昇進の推薦書ドラフト、今晩中に送っておきますのでハンコよろしく！`
             ]
           },
@@ -3126,7 +3381,7 @@ window.CIC.Sim = (function () {
             title: '【上層部照会】燃料節約令の遵守状況・緊急オンライン聴聞',
             note: '新政権委員: 「前線の燃料消費について今すぐ司令官本人が釈明してください！（※承認すると22秒間、会議拘束で決裁・直接操作不可。代わりに上層部評価+5% / +50 Cr）」',
             nags: [
-              `もしもし司令官、先月の戦車のアイドリング時間なんですけどね、グラフで見ると0.4%ほど基準値を超過してるんですよ。エコドライブの意識、足りてます？`,
+              `もしもし司令官、今こちら海外の別荘からリモート接続してるんですけどね、先月の戦車のアイドリング時間がグラフで見ると0.4%ほど基準値を超過してるんですよ。エコドライブの意識、足りてます？`,
               `敵が撃ってきても急発進・急加速は控えて、なるべく慣性走行を心がけてください。あと戦車の車内エアコンも28度設定を徹底してくださいね？`,
               `かつての律令だの旧体制だのを完全に切り捨てたからこそ、我が国は自由な個人主義国家になれたんです。軍も前時代的な精神論はやめて、環境報告書をA4縦・余白20ミリ・ホチキス左上45度で3部提出してくださいね！`
             ]
