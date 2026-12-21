@@ -206,7 +206,7 @@ window.CIC = window.CIC || {};
       btnTitleArchive.disabled = !archiveUnlocked;
       btnTitleArchive.style.opacity = archiveUnlocked ? '1' : '0.65';
       if (archiveUnlocked) {
-        const chCount = archLv >= 3 ? '全7章 完全開示' : (archLv === 2 ? '5/7章 解放済' : '3/7章 解放済');
+        const chCount = archLv >= 3 ? '全8章 完全開示' : (archLv === 2 ? '6/8章 解放済' : '4/8章 解放済');
         btnTitleArchive.textContent = `📂 機密アーカイブ（${chCount}）`;
         btnTitleArchive.style.borderColor = '#ef4444';
         btnTitleArchive.style.color = '#fecaca';
@@ -323,9 +323,9 @@ window.CIC = window.CIC || {};
     const bodyEl = document.getElementById('archiveBody');
     const noteEl = document.getElementById('archiveEditionNote');
     const pdfBtn = document.getElementById('btnPrintArchivePdf');
-    const lvLabels = ['未開示', 'Lv.1（EASYクリア：第0〜2章 開示）', 'Lv.2（NORMALクリア：第0〜4章 開示）', 'Lv.3（全7章 完全開示）'];
+    const lvLabels = ['未開示', 'Lv.1（EASYクリア：第0〜2章＋第7章一部 開示）', 'Lv.2（NORMALクリア：第0〜4章＋第7章中層 開示）', 'Lv.3（全8章 完全開示）'];
     if (noteEl) noteEl.textContent = `現在のクリアランス：${lvLabels[lv] || lvLabels[0]} ／ ${window.CIC.Archive.EDITION_NOTE || ''}`;
-    if (pdfBtn) pdfBtn.textContent = lv >= 3 ? '🖨 全7章をPDF保存 / 印刷' : '🖨 解放済みの章をPDF保存 / 印刷';
+    if (pdfBtn) pdfBtn.textContent = lv >= 3 ? '🖨 全8章をPDF保存 / 印刷' : '🖨 解放済みの章をPDF保存 / 印刷';
     if (tabsEl) {
       tabsEl.innerHTML = chapters.map(ch => {
         const locked = lv < (ch.reqLevel || 1);
@@ -344,12 +344,13 @@ window.CIC = window.CIC || {};
           <div style="padding:18px;background:rgba(15,23,42,0.85);border:1px dashed #ef4444;border-radius:6px;margin-top:10px;line-height:1.8;">
             <div style="color:#64748b;letter-spacing:0.08em;margin-bottom:8px;">████████████████████████████████████████</div>
             <p style="color:#fecaca;font-weight:bold;margin:0 0 6px;">この章の閲覧には【${reqCondText}】（クリアランス Lv.${target.reqLevel}）が必要です。</p>
-            <p style="color:#94a3b8;font-size:12px;margin:0;">EASYクリアで第0〜2章、NORMALクリアで第3〜4章、HARDクリア（またはNORMAL全6勝・防諜成功／累計2周完走）で第5〜6章（完全版）が順次開示されます。</p>
+            <p style="color:#94a3b8;font-size:12px;margin:0;">EASYクリアで第0〜2章＋第7章(公開部)、NORMALクリアで第3〜4章＋第7章(トレードオフ)、HARDクリア（またはNORMAL全6勝・防諜成功／累計2周完走）で第5〜6章＋第7章(機密補遺)が順次開示されます。</p>
             <div style="color:#64748b;letter-spacing:0.08em;margin-top:8px;">████████████████████████████████████████</div>
           </div>
         `;
       } else {
-        bodyEl.innerHTML = `<h2>${target.title}</h2>${target.html}`;
+        const htmlBody = (typeof target.renderHtml === 'function') ? target.renderHtml(lv) : target.html;
+        bodyEl.innerHTML = `<h2>${target.title}</h2>${htmlBody}`;
       }
       bodyEl.scrollTop = 0;
     }
@@ -1535,10 +1536,10 @@ window.CIC = window.CIC || {};
       ? 'HARD完走'
       : (isLv3ByNormal ? 'NORMAL優秀戦績（全勝／防諜成功）' : (isLv3ByReplay ? `累計${clearCount}周完走` : 'クリアランス達成'));
     const archUnlockText = newArchiveLv >= 3
-      ? `📂 【機密クリアランス最高位 Lv.3 達成】${lv3Reason}！『独立市民連邦（CIC）機密歴史アーカイブ』全7章が完全開示されました！`
+      ? `📂 【機密クリアランス最高位 Lv.3 達成】${lv3Reason}！『独立市民連邦（CIC）機密歴史アーカイブ』全8章が完全開示されました！`
       : (newArchiveLv === 2
-        ? '📂 【機密クリアランス Lv.2 昇格】NORMAL完走！『機密歴史アーカイブ』第0〜4章が開示されました！（第5〜6章はHARDクリア／NORMAL全勝・防諜成功／累計2周完走で完全開示）'
-        : '📂 【機密クリアランス Lv.1 付与】EASY完走！『機密歴史アーカイブ』第0〜2章が開示されました！（NORMALクリア／累計2周完走等で続きが解放）');
+        ? '📂 【機密クリアランス Lv.2 昇格】NORMAL完走！『機密歴史アーカイブ』第0〜4章＋第7章（トレードオフ層）が開示されました！（第5〜6章・第7章機密補遺はHARDクリア／NORMAL全勝・防諜成功／累計2周完走で完全開示）'
+        : '📂 【機密クリアランス Lv.1 付与】EASY完走！『機密歴史アーカイブ』第0〜2章＋第7章（公開仕様部）が開示されました！（NORMALクリア／累計2周完走等で続きが解放）');
     if (window.CIC.Online) {
       window.CIC.Online.trackEvent('ending_reached', {
         difficulty: (campaign && campaign.difficulty) || 'normal',
