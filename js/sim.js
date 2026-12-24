@@ -5036,6 +5036,14 @@ window.CIC.Sim = (function () {
           });
         }
 
+        // 敵支配ノードに隣接する「前線ノード」判定ヘルパー（後退交代チェック・迎撃選出の双方で参照）
+        const isFrontlineNode = (secId) => ROUTES.some(r => {
+          const nb = r.from === secId ? r.to : (r.to === secId ? r.from : null);
+          if (!nb) return false;
+          const nbSt = state.sectorStates[nb];
+          return nbSt && nbSt.owner === 'enemy';
+        });
+
         // 1) 著しく損耗または弾薬枯渇寸前の部隊をHQへ後退補給（高戦術参謀なら前線ガラ空き防止の交代要員も同時手配！）
         const hurt = movable.find(u => !u.pendingOrder && state.time >= (u.opsIgnoreRetreatUntil || 0) && (u.pHpPct <= retreatThreshold || u.pAmmoPct <= 18) && u.targetSectorId !== 'hq');
         if (hurt) {
@@ -5162,14 +5170,6 @@ window.CIC.Sim = (function () {
               addDebugLog('AI:OPS', `脅威セクター@${bestSec.name}(推定計${st.totalCount}隊) → 既に戦闘${alreadyAtSec}部隊展開中のため見送り`);
               continue;
             }
-
-            // 敵支配ノードに隣接する「前線ノード」の最後の1部隊は引き抜かない（前線ガラ空き防止！）
-            const isFrontlineNode = (secId) => ROUTES.some(r => {
-              const nb = r.from === secId ? r.to : (r.to === secId ? r.from : null);
-              if (!nb) return false;
-              const nbSt = state.sectorStates[nb];
-              return nbSt && nbSt.owner === 'enemy';
-            });
 
             // 敵迎撃は戦闘中隊のみから選出（補給車・レーダー車は突っ込ませない＋前線最後の1隊は温存！）
             const rawCandidates = combatMovable

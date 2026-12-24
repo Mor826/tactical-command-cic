@@ -218,6 +218,10 @@ window.CIC = window.CIC || {};
         btnTitleArchive.style.background = '';
       }
     }
+    const mvBar = document.getElementById('multiverseStatusBar');
+    if (mvBar && window.CIC.Archive && window.CIC.Archive.renderMultiverseBadgeHtml) {
+      mvBar.innerHTML = window.CIC.Archive.renderMultiverseBadgeHtml();
+    }
 
     const saved = window.CIC.Storage ? window.CIC.Storage.loadCampaign() : null;
     els.btnTitleLoad.disabled = !saved;
@@ -314,7 +318,7 @@ window.CIC = window.CIC || {};
 
   function renderArchiveContent(tabId) {
     if (!window.CIC.Archive) return;
-    const chapters = window.CIC.Archive.CHAPTERS || [];
+    const chapters = (window.CIC.Archive.getChapters ? window.CIC.Archive.getChapters() : window.CIC.Archive.CHAPTERS) || [];
     const lv = getCurrentArchiveClearance();
     const target = chapters.find(c => c.id === tabId) || chapters[0];
     if (!target) return;
@@ -661,14 +665,22 @@ window.CIC = window.CIC || {};
       const logMood = (off && window.CIC.Portraits && window.CIC.Portraits.inferMood) ? window.CIC.Portraits.inferMood(l.text, l.severity, off) : 'normal';
       const face = off ? `<div class="log-sender" data-off="${off.id}">${getPortrait(off, 28, logMood)}</div>` : '';
       const txtStr = String(l.text || '');
-      const isKeyIntel = /違和感メモ|不審点|【重大】|遅報・気づき|偽無線|覚醒|精密兵站逆算|戦域シミュレーション|精密逆算|内通/.test(txtStr);
-      const isKeyPol = /燃料節約令|過剰殺傷厳禁|司令官直通照会|市民中尉|業務委託|不可抗力|社会契約負債/.test(txtStr);
+      const isKeyIntel = /違和感メモ|不審点|【重大】|遅報・気づき|偽無線|覚醒|精密兵站逆算|戦域シミュレーション|精密逆算|内通|怪しい|暗号ヘッダ|文字化け/.test(txtStr);
+      const isKeyPol = /燃料節約令|過剰殺傷厳禁|司令官直通照会|市民中尉|業務委託|不可抗力|社会契約負債|人権委|広報/.test(txtStr);
+      const isTacticalUrgent = !isKeyIntel && !isKeyPol && l.severity === 'urgent';
       const hiCls = isKeyIntel ? 'log-highlight-intel' : (isKeyPol ? 'log-highlight-politics' : '');
+      const bandStyle = isKeyIntel
+        ? 'border-left:4px solid #38bdf8;background:rgba(14,165,233,0.11);'
+        : (isKeyPol
+          ? 'border-left:4px solid #c084fc;background:rgba(168,85,247,0.10);'
+          : (isTacticalUrgent ? 'border-left:4px solid #ef4444;background:rgba(239,68,68,0.12);' : ''));
       const keyBadge = isKeyIntel
         ? '<span class="log-key-badge intel">★重要兆候</span>'
-        : (isKeyPol ? '<span class="log-key-badge politics">🏛政治/注目</span>' : '');
+        : (isKeyPol
+          ? '<span class="log-key-badge politics">🏛政治/注目</span>'
+          : (isTacticalUrgent ? '<span class="log-key-badge" style="background:#991b1b;color:#fecaca;">🚨戦術緊急</span>' : ''));
       return `
-        <div class="log-item ${l.severity} ${hiCls}">
+        <div class="log-item ${l.severity} ${hiCls}" style="${bandStyle}">
           <div class="log-row-flex">
             ${face}
             <div style="flex:1;min-width:0;">
@@ -1315,6 +1327,9 @@ window.CIC = window.CIC || {};
       const tiers = campaign.unitTiers || {};
       const expandCost = 260;
       const canExpand = (campaign.maxFieldSlots || 6) < 8 && campaign.roster.pool.length > 0;
+      const nextStObj = window.CIC.Campaign.STAGES[campaign.stageIndex];
+      const isOp6FreeReclass = Boolean(nextStObj && nextStObj.code === 'OP-06');
+      const reclassCost = isOp6FreeReclass ? 0 : 50;
 
       const squadRows = campaign.roster.fieldOfficers.map((o, idx) => {
         const spec = window.CIC.Campaign.getUnitSpecForOfficer(campaign, o, idx);
@@ -1334,7 +1349,7 @@ window.CIC = window.CIC || {};
               <select class="unit-class-select" data-swapunit="${o.id}" style="background:#08121f;color:#fff;border:1px solid #334155;padding:3px 5px;border-radius:4px;font-size:11px;">
                 ${options}
               </select>
-              <button class="btn primary btn-xs" data-applyclass="${o.id}" ${campaign.budget < 50 ? 'disabled' : ''}>換装(50Cr)</button>
+              <button class="btn primary btn-xs" data-applyclass="${o.id}" ${campaign.budget < reclassCost ? 'disabled' : ''}>${isOp6FreeReclass ? '換装(無償)' : '換装(50Cr)'}</button>
             </div>
           </div>
         `;
@@ -1366,8 +1381,13 @@ window.CIC = window.CIC || {};
         ? `<div style="margin-bottom:8px;padding:7px 10px;background:rgba(14,116,144,0.28);border:1px solid #38bdf8;border-radius:5px;font-size:11.5px;color:#e0f2fe;">💡 <strong>初回実践ガイド：</strong>右上の <strong>「➕ 中隊枠を増設 (260 Cr)」</strong> を押して、まずは第7隊（📡 レーダー・電子戦車隊）や第8隊（📦 兵站・補給車隊）を部隊に加えてみましょう！</div>`
         : '';
 
+      const op6ReclassBanner = isOp6FreeReclass
+        ? `<div style="margin-bottom:8px;padding:7px 10px;background:rgba(153,27,27,0.32);border:1px solid #f59e0b;border-radius:5px;font-size:11.5px;color:#fef3c7;">🔥 <strong>【OP-06 総力戦・緊急装備復帰】</strong> 統合幕僚長の非常避難宣言により、OP-04/05で軽装化した部隊の<strong>兵科換装費が完全無償（0 Cr）</strong>となりました！ 主力戦車・自走砲へ戻して最終決戦へ備えましょう！</div>`
+        : '';
+
       els.imTabContent.innerHTML = `
         ${expandGuideBanner}
+        ${op6ReclassBanner}
         <div class="im-grid-2">
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -2530,7 +2550,7 @@ window.CIC = window.CIC || {};
           e.preventDefault();
           sim.state.pendingMapAction = null;
           renderTopMetrics();
-          if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, hoverSectorId);
+          if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, { mode: 'cic', hoverPos: hoverPos });
           return;
         }
         if (els.enmaOverlay && !els.enmaOverlay.classList.contains('hidden')) {
@@ -2596,7 +2616,7 @@ window.CIC = window.CIC || {};
           renderUnitDock();
           renderLogs(true);
           renderTopMetrics();
-          if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, hoverSectorId);
+          if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, { mode: 'cic', hoverPos: hoverPos });
         }
         return;
       }
@@ -2622,7 +2642,7 @@ window.CIC = window.CIC || {};
     function toggleMapMode(mode) {
       sim.state.pendingMapAction = (sim.state.pendingMapAction === mode) ? null : mode;
       renderTopMetrics();
-      if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, hoverSectorId);
+      if (window.CIC.Render) window.CIC.Render.drawTacticalMap(els.canvas, sim, { mode: 'cic', hoverPos: hoverPos });
     }
     els.btnArtillery.addEventListener('click', () => toggleMapMode('artillery'));
     els.btnRecon.addEventListener('click', () => toggleMapMode('recon'));
@@ -2827,13 +2847,15 @@ window.CIC = window.CIC || {};
         return;
       }
 
-      // インターミッション：中隊の兵科換装
+      // インターミッション：中隊の兵科換装（OP-06開始前は非常時装備復帰として無償）
       const applyClsBtn = e.target.closest('[data-applyclass]');
       if (applyClsBtn && !applyClsBtn.disabled) {
         const oid = applyClsBtn.dataset.applyclass;
         const sel = document.querySelector(`.unit-class-select[data-swapunit="${oid}"]`);
-        if (sel && campaign.budget >= 50 && window.CIC.Campaign.changeUnitClass(campaign, oid, sel.value)) {
-          campaign.budget -= 50;
+        const nextSt = window.CIC.Campaign.STAGES[campaign.stageIndex];
+        const reclassCost = (nextSt && nextSt.code === 'OP-06') ? 0 : 50;
+        if (sel && campaign.budget >= reclassCost && window.CIC.Campaign.changeUnitClass(campaign, oid, sel.value, reclassCost)) {
+          campaign.budget -= reclassCost;
           if (window.CIC.Storage) window.CIC.Storage.saveCampaign(campaign);
           if (window.CIC.Audio) window.CIC.Audio.cashRegister();
           renderIntermission();

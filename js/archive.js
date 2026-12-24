@@ -313,6 +313,25 @@ window.CIC.Archive = (() => {
             ? '🔓 クリアランス Lv.2：設計上のトレードオフ列まで開示（※第3節は要Lv.3）'
             : '🔓 クリアランス Lv.1：公開技術白書パートのみ開示（※右列トレードオフは要Lv.2／第3節は要Lv.3）');
 
+        const mv = getMultiverseState();
+        const crossNotes = [];
+        if (mv.taisei.cleared) {
+          crossNotes.push(`
+            <div class="archive-kanzaki-note">
+              <strong>【🔗 平行世界連動解禁：神崎追記（世界線A・ERE観測）】</strong><br>
+              『大政稟議』踏破記録を検知。——海外の未検証アーカイブから「701年製OSのまま21世紀まで無停止稼働している日本」の記録を拾いました。なんと法定通貨が全国共通『おこめ券』で、他人の粗探しをすると減点される社会だそうですよ。……まあ、うちの炎上経済よりはマシかもしれませんけど、「匿名で放っておかれる自由ゼロ」は私にはちょっと無理ですね。
+            </div>
+          `);
+        }
+        if (mv.td.cleared) {
+          crossNotes.push(`
+            <div class="archive-kanzaki-note">
+              <strong>【🔗 平行世界連動解禁：神崎追記（世界線B・JPN観測）】</strong><br>
+              『TACTICAL COMMAND (JPN)』踏破記録を検知。——もう一つの並行記録では、150年前の内戦のせいで旧幕府系の司令官が後方基地に干されていたそうです。……あれ？ うちの司令官の「15歳で改姓して以来、顔を合わせていない甥っ子」、向こうの世界線では大手化学メーカーの中央研究所で室長をやりながら胃を痛めてるらしいですよ？
+            </div>
+          `);
+        }
+
         return `
           <div class="archive-stamp">CIC-ARCH-SPEC-202X ／ ${stageBadge}</div>
           <h3>1. システム概要 ＆ 設計思想（Design Philosophy）</h3>
@@ -331,10 +350,108 @@ window.CIC.Archive = (() => {
             <tbody>${tbody}</tbody>
           </table>
           ${lv3Block}
+          ${crossNotes.join('')}
         `;
       }
     }
   ];
+
+  function isDebugPreview() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get('debug') === '1' || sp.get('multiverse') === 'all';
+    } catch (e) { return false; }
+  }
+
+  function getMultiverseState() {
+    const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+    if (isDebugPreview()) {
+      return {
+        taisei: { cleared: true, ritsuryo: true },
+        td: { cleared: true, hard: true },
+        cic: { cleared: true, hard: true },
+        allCleared: true,
+        debug: true
+      };
+    }
+    try {
+      const raw = localStorage.getItem('mor826_multiverse_v1');
+      if (!raw) return Object.assign({}, empty, { allCleared: false, debug: false });
+      const p = JSON.parse(raw);
+      const st = {
+        taisei: Object.assign({ cleared: false, ritsuryo: false }, p && p.taisei),
+        td: Object.assign({ cleared: false, hard: false }, p && p.td),
+        cic: Object.assign({ cleared: false, hard: false }, p && p.cic)
+      };
+      return Object.assign({}, st, { allCleared: Boolean(st.taisei.cleared && st.td.cleared && st.cic.cleared), debug: false });
+    } catch (e) {
+      return Object.assign({}, empty, { allCleared: false, debug: false });
+    }
+  }
+
+  function renderMultiverseBadgeHtml() {
+    const mv = getMultiverseState();
+    const pill = (ok, star, label, color) => {
+      const bg = ok ? (star ? 'rgba(234,179,8,0.22)' : 'rgba(56,189,248,0.16)') : 'rgba(30,41,59,0.7)';
+      const bd = ok ? (star ? '#eab308' : color) : '#475569';
+      const tx = ok ? (star ? '#fef08a' : '#e2e8f0') : '#64748b';
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid ${bd};background:${bg};color:${tx};font-size:11px;font-weight:700;">${ok ? (star ? '★' : '✓') : '○'} ${label}</span>`;
+    };
+    const titleTag = mv.allCleared
+      ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #f59e0b;background:linear-gradient(90deg,rgba(180,83,9,0.45),rgba(126,34,206,0.45));color:#fef08a;font-size:11px;font-weight:700;">🌌 三世界線・統治OS観測者（全踏破）</span>`
+      : '';
+    return `
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <span style="font-size:11px;color:#94a3b8;font-weight:700;">🌐 三部作踏破：</span>
+        ${pill(mv.taisei.cleared, mv.taisei.ritsuryo, '1840分岐 [ERE]', '#f472b6')}
+        ${pill(mv.td.cleared, mv.td.hard, '世界線B [JPN]', '#38bdf8')}
+        ${pill(mv.cic.cleared, mv.cic.hard, '世界線C [CIC]', '#c084fc')}
+        ${titleTag}
+      </div>
+    `;
+  }
+
+  function getChapters() {
+    const mv = getMultiverseState();
+    const list = CHAPTERS.slice();
+    if (mv.allCleared) {
+      list.push({
+        id: 'ch_mv',
+        tab: '🌌 統合補遺',
+        title: '特別付録：マルチバース統合補遺 — 3大統治OS比較マトリクス（全3作踏破特典）',
+        reqLevel: 1,
+        reqLabel: '全3作踏破',
+        html: `
+          <div class="archive-stamp">MULTIVERSE-SPEC // 全3作踏破特典</div>
+          <h3>「銀行（ERE）・メーカー（JPN）・Web（CIC）」— ドメイン過剰適用という世界のバグ</h3>
+          <p>1840〜1870年の分岐から生まれた3つの国家OSは、いずれも悪意あるディストピアではなく、<strong>「それぞれが本気で解決したかった課題」へ最適化した結果、単一アーキテクチャを国家の全領域へ過剰適用してしまった（ドメイン不適合）</strong>ことで固有の影を生んでいる。</p>
+          <table class="archive-table">
+            <thead>
+              <tr>
+                <th>比較軸</th>
+                <th>⛩ ERE（RitsuryoOS v2.0）</th>
+                <th>⚙ JPN（JPN-OS）</th>
+                <th>🕊 CIC（CIC-OS）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>ITシステム類型</strong></td><td><strong>銀行の勘定系</strong>（701年製メインフレーム無停止保守）</td><td><strong>メーカーのオンプレ基幹</strong>（自社工場・縦割りERP）</td><td><strong>Web系クラウドSaaS</strong>（1868年フルスクラッチ・API）</td></tr>
+              <tr><td><strong>認証・ID層</strong></td><td>家門階層RBAC ＆ 資格昇格トークン（電子米穀手帳）</td><td>戸籍ディレクトリ（LDAP）＆ 非公式属性ACL（出身・学閥）</td><td>e-Citizenship（3分発行の住民票トークン）</td></tr>
+              <tr><td><strong>意思決定層</strong></td><td>二院制デバウンス稟議 ＆ バイパス割込（電子目安箱）</td><td>連邦二層ルーター ＆ ウォーターフォール承認ゲート</td><td>リアルタイム直接参政API（SNS世論直結）</td></tr>
+              <tr><td><strong>制御層</strong></td><td>太政官アクティブ-アクティブ ＆ 禁裏Rootフェイルオーバー</td><td>立憲Rootアービタ ＆ 中央縦割りオーケストレータ</td><td>オープン・ガバナンス内閣（B2B業務委託・SLA免責）</td></tr>
+              <tr><td><strong>言語・演算層</strong></td><td>閉域縦書き『律令網』＆ 単一GW（博多電子関所）</td><td>独自規格ランタイム（C4ISR・同盟国とボルト非互換）</td><td>二層実行環境（仏語CLI / CIC語UI）</td></tr>
+              <tr><td><strong>決済・財政層</strong></td><td>実物米ペッグ（おこめ券）・家門法人一括課税・0%国債</td><td>円／CR台帳・近代二層課税・縦割り予算配分</td><td>二重通貨（ユーロ×Cr）・社会福祉の個人民事負債化</td></tr>
+              <tr><td><strong>監視・評価層</strong></td><td>全国大福帳相互監視 ＆ 加点主義『徳』スコア</td><td>派閥バイアス人事スケジューラ ＆ 戦時実戦オーバーライド</td><td>国際ベンチマークAPI ＆ ゼロサム相対評価</td></tr>
+              <tr><td><strong>小さな中央の丸投げ先</strong></td><td><strong>地元の共同体（里の雑徭・家門）</strong>へオフロード</td><td>中央縦割りを維持しつつ地方自治邦へ二層分担</td><td><strong>海外のB2B業務委託（グローバルSaaS）</strong>へオフロード</td></tr>
+              <tr><td><strong>一族の距離感</strong></td><td>現役国軍の伯父と化学工房親方の父が同居する大家族</td><td>退役軍人の叔父が、化学メーカー中研室長の甥の愚痴を聞く</td><td>15歳で改姓・独立して以来顔を合わせていない甥を思う</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:12px;color:#64748b;">※『大政稟議』『TACTICAL COMMAND (JPN)』『TACTICAL COMMAND: CIC』全3作品をご踏破いただき、誠にありがとうございました！</p>
+        `
+      });
+    }
+    return list;
+  }
 
   // A4印刷・PDF保存用のクリーンなウィンドウを開く（現在のクリアランスで解放済みの章を収録・未解放は黒塗り）
   function openPrintablePdf(clearanceLevel) {
@@ -344,7 +461,7 @@ window.CIC.Archive = (() => {
       alert('ポップアップがブロックされました。ブラウザのポップアップ許可後に再度お試しください。');
       return;
     }
-    const bodyHtml = CHAPTERS.map((ch) => {
+    const bodyHtml = getChapters().map((ch) => {
       const unlocked = lv >= (ch.reqLevel || 1);
       const reqCond = (ch.reqLevel >= 3)
         ? 'HARDクリア（またはNORMAL全6勝・防諜成功／累計2周完走）'
@@ -407,6 +524,9 @@ window.CIC.Archive = (() => {
   return {
     EDITION_NOTE,
     CHAPTERS,
+    getChapters,
+    getMultiverseState,
+    renderMultiverseBadgeHtml,
     openPrintablePdf
   };
 })();

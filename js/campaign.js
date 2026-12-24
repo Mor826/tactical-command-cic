@@ -378,14 +378,15 @@ window.CIC.Campaign = (function () {
     return newcomer;
   }
 
-  function changeUnitClass(camp, officerId, newClassId) {
+  function changeUnitClass(camp, officerId, newClassId, costPaid) {
     const off = camp.roster.fieldOfficers.find(o => o.id === officerId);
     const def = UNIT_CATALOG[newClassId];
     if (!off || !def) return false;
     const numMatch = (off.slotId || '').replace('u', '') || '1';
     off.unitClass = newClassId;
     off.slotLabel = `第${numMatch}${def.label}隊`;
-    addIntermissionLog(camp, `🔧 【兵科換装】${off.name}の担当部隊を「${def.icon}${def.label}（${off.slotLabel}）」へ換装（-50 Cr）`);
+    const costLabel = (typeof costPaid === 'number' && costPaid === 0) ? '無償・緊急装備復帰' : `-${typeof costPaid === 'number' ? costPaid : 50} Cr`;
+    addIntermissionLog(camp, `🔧 【兵科換装】${off.name}の担当部隊を「${def.icon}${def.label}（${off.slotLabel}）」へ換装（${costLabel}）`);
     return true;
   }
 
@@ -801,10 +802,13 @@ window.CIC.Campaign = (function () {
       ];
     }
     if (stage.code === 'OP-03') {
+      const op3IntelLine = intelAnalysis >= 60
+        ? `……あの人たち、悪意があるわけじゃないんですよね。平時の“正しい仕事”やいつもの人事を、戦争が始まっても止め方を知らないだけで。――今度の北西渓谷はHQすぐ手前の「中央監視高地」が要衝です。二正面から敵が迫るので、補給線を切られないようご注意を。`
+        : `今度の北西渓谷はHQすぐ手前の「中央監視高地」が要衝です。二正面から敵が迫るので、補給線を切られないようご注意を。`;
       return [
         { officer: fire, text: `やっほー司令官！ 国防大臣の次男、九条麗司でーす♪ 今回から火力参謀を任されたんで、砲撃とか全部ボクに一任しちゃってくださいよ〜！` },
         { officer: ops, text: `（小声で）……司令官、ご子息の火力権限を「完全統制」にしておかないと、勝手に砲撃を撃ったり現場へデタラメ命令を飛ばしたりしますぞ……！` },
-        { officer: intel, text: `今度の北西渓谷はHQすぐ手前の「中央監視高地」が要衝です。二正面から敵が迫るので、補給線を切られないようご注意を。` }
+        { officer: intel, text: op3IntelLine }
       ];
     }
     if (stage.code === 'OP-04') {

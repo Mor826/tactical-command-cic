@@ -71,7 +71,25 @@ window.CIC.Storage = (function () {
         }
       });
     } catch (e) { /* ignore */ }
-    return Math.max(0, Math.min(3, lv));
+    const res = Math.max(0, Math.min(3, lv));
+    if (res >= 1) syncMultiverseCic(true, res >= 3);
+    return res;
+  }
+
+  function syncMultiverseCic(cleared, hard) {
+    if (!cleared) return;
+    try {
+      const key = 'mor826_multiverse_v1';
+      const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+      const raw = localStorage.getItem(key);
+      const st = raw ? Object.assign({}, empty, JSON.parse(raw)) : empty;
+      st.cic = Object.assign({ cleared: false, hard: false }, st.cic, {
+        cleared: true,
+        hard: Boolean((st.cic && st.cic.hard) || hard),
+        updatedAt: Date.now()
+      });
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch (e) { /* ignore */ }
   }
 
   function grantArchiveClearance(level) {
@@ -79,6 +97,7 @@ window.CIC.Storage = (function () {
     try {
       localStorage.setItem(KEY_ARCHIVE_CLEARANCE, String(next));
       if (next >= 3) localStorage.setItem(KEY_ARCHIVE_UNLOCKED, '1');
+      if (next >= 1) syncMultiverseCic(true, next >= 3);
     } catch (e) { /* ignore */ }
     return next;
   }
