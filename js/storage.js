@@ -71,9 +71,30 @@ window.CIC.Storage = (function () {
         }
       });
     } catch (e) { /* ignore */ }
-    const res = Math.max(0, Math.min(3, lv));
-    if (res >= 1) syncMultiverseCic(true, res >= 3);
+    const baseLv = Math.max(0, Math.min(3, lv));
+    let bonus = 0;
+    try {
+      if (baseLv >= 1 && localStorage.getItem('cic_rank_submitted') === '1') bonus = 1;
+    } catch (e) { /* ignore */ }
+    const res = Math.min(3, baseLv + bonus);
+    if (res >= 1) syncMultiverseCic(true, baseLv >= 3);
     return res;
+  }
+
+  function markCicRanked() {
+    try {
+      localStorage.setItem('cic_rank_submitted', '1');
+      const key = 'mor826_multiverse_v1';
+      const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+      const raw = localStorage.getItem(key);
+      const st = raw ? Object.assign({}, empty, JSON.parse(raw)) : empty;
+      st.cic = Object.assign({ cleared: false, hard: false }, st.cic, { ranked: true, updatedAt: Date.now() });
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch (e) { /* ignore */ }
+  }
+
+  function isCicRanked() {
+    try { return localStorage.getItem('cic_rank_submitted') === '1'; } catch (e) { return false; }
   }
 
   function syncMultiverseCic(cleared, hard) {
@@ -369,6 +390,8 @@ window.CIC.Storage = (function () {
     unlockArchive: unlockArchive,
     getArchiveClearance: getArchiveClearance,
     grantArchiveClearance: grantArchiveClearance,
+    markCicRanked: markCicRanked,
+    isCicRanked: isCicRanked,
     getClearCount: getClearCount,
     incrementClearCount: incrementClearCount,
     exportBackupJson: exportBackupJson,
