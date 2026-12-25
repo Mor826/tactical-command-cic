@@ -311,7 +311,8 @@ window.CIC = window.CIC || {};
 
   let currentArchiveTab = 'ch0';
   function getCurrentArchiveClearance() {
-    const isDebugUrl = window.location && window.location.search && window.location.search.includes('debug=1');
+    const qs = (window.location && window.location.search) ? window.location.search : '';
+    const isDebugUrl = qs.includes('debug=1') || qs.includes('multiverse=all');
     if (isDebugUrl) return 3;
     return (window.CIC.Storage && window.CIC.Storage.getArchiveClearance) ? window.CIC.Storage.getArchiveClearance() : 0;
   }
