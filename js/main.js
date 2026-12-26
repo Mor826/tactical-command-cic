@@ -219,8 +219,10 @@ window.CIC = window.CIC || {};
       }
     }
     const mvBar = document.getElementById('multiverseStatusBar');
-    if (mvBar && window.CIC.Archive && window.CIC.Archive.renderMultiverseBadgeHtml) {
-      mvBar.innerHTML = window.CIC.Archive.renderMultiverseBadgeHtml();
+    const mvRender = (window.CIC.Storage && window.CIC.Storage.renderMultiverseBadgeHtml)
+      || (window.CIC.Archive && window.CIC.Archive.renderMultiverseBadgeHtml);
+    if (mvBar && mvRender) {
+      mvBar.innerHTML = mvRender();
     }
 
     const saved = window.CIC.Storage ? window.CIC.Storage.loadCampaign() : null;
@@ -361,12 +363,33 @@ window.CIC = window.CIC || {};
     }
   }
 
+  let archiveScriptLoading = false;
   function openArchiveModal(tabId) {
     const ov = document.getElementById('archiveOverlay');
-    if (!ov || !window.CIC.Archive) return;
-    renderArchiveContent(tabId || currentArchiveTab || 'ch0');
-    ov.classList.remove('hidden');
-    if (window.CIC.Online) window.CIC.Online.trackEvent('archive_open', { chapter: currentArchiveTab });
+    if (!ov) return;
+    const showNow = () => {
+      if (!window.CIC.Archive) return;
+      renderArchiveContent(tabId || currentArchiveTab || 'ch0');
+      ov.classList.remove('hidden');
+      if (window.CIC.Online) window.CIC.Online.trackEvent('archive_open', { chapter: currentArchiveTab });
+    };
+    if (window.CIC.Archive) {
+      showNow();
+      return;
+    }
+    if (archiveScriptLoading) return;
+    archiveScriptLoading = true;
+    const sc = document.createElement('script');
+    sc.src = 'js/archive.js?v=20261226v151';
+    sc.onload = () => {
+      archiveScriptLoading = false;
+      showNow();
+    };
+    sc.onerror = () => {
+      archiveScriptLoading = false;
+      alert('機密歴史アーカイブの読み込みに失敗しました。ページを再読み込みしてお試しください。');
+    };
+    document.body.appendChild(sc);
   }
 
   function openGallery() {
@@ -867,6 +890,7 @@ window.CIC = window.CIC || {};
         <div>申告撃破: <strong>${sim.state.reportedKills}</strong>隊 → 真の撃破: <strong style="color:#4ade80;">${sim.state.enemyKills}</strong>隊</div>
         <div>残存中隊: <strong>${ev.aliveUnits}/${sim.state.units.length}</strong> ／ 偽無線ブロック: <strong>${sim.state.fakeRadiosBlocked}</strong> ／ 誤射: <strong style="color:#f87171;">${sim.state.friendlyFireCount}</strong></div>
         <div style="margin-top:4px;color:#38bdf8;">連邦広報発表（公式優勢度）: <strong>${ev.propagandaPct}%</strong>（？）</div>
+        ${(sim.state.enemyDoctrine && sim.state.enemyDoctrine.id !== 'practice') ? `<div style="margin-top:2px;color:#fca5a5;">敵軍作戦傾向：<strong>${sim.state.enemyDoctrine.label}</strong></div>` : ''}
       </div>
     `;
 

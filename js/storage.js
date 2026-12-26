@@ -373,6 +373,58 @@ window.CIC.Storage = (function () {
     }
   }
 
+  // 3作品横断マルチバース進捗の読み取り（archive.js 動的ロード前でもタイトルバッジ表示可能にする）
+  function getMultiverseState() {
+    const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('debug') === '1' || sp.get('multiverse') === 'all') {
+        return {
+          taisei: { cleared: true, ritsuryo: true },
+          td: { cleared: true, hard: true },
+          cic: { cleared: true, hard: true },
+          allCleared: true,
+          debug: true
+        };
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      const raw = localStorage.getItem('mor826_multiverse_v1');
+      if (!raw) return Object.assign({}, empty, { allCleared: false, debug: false });
+      const p = JSON.parse(raw);
+      const st = {
+        taisei: Object.assign({ cleared: false, ritsuryo: false }, p && p.taisei),
+        td: Object.assign({ cleared: false, hard: false }, p && p.td),
+        cic: Object.assign({ cleared: false, hard: false }, p && p.cic)
+      };
+      return Object.assign({}, st, { allCleared: Boolean(st.taisei.cleared && st.td.cleared && st.cic.cleared), debug: false });
+    } catch (e) {
+      return Object.assign({}, empty, { allCleared: false, debug: false });
+    }
+  }
+
+  function renderMultiverseBadgeHtml() {
+    const mv = getMultiverseState();
+    const pill = (ok, star, label, color) => {
+      const bg = ok ? (star ? 'rgba(234,179,8,0.22)' : 'rgba(56,189,248,0.16)') : 'rgba(30,41,59,0.7)';
+      const bd = ok ? (star ? '#eab308' : color) : '#475569';
+      const tx = ok ? (star ? '#fef08a' : '#e2e8f0') : '#64748b';
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid ${bd};background:${bg};color:${tx};font-size:11px;font-weight:700;">${ok ? (star ? '★' : '✓') : '○'} ${label}</span>`;
+    };
+    const titleTag = mv.allCleared
+      ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #f59e0b;background:linear-gradient(90deg,rgba(180,83,9,0.45),rgba(126,34,206,0.45));color:#fef08a;font-size:11px;font-weight:700;">🌌 三世界線・統治OS観測者（全踏破）</span>`
+      : '';
+    return `
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <span style="font-size:11px;color:#94a3b8;font-weight:700;">🌐 三部作踏破：</span>
+        ${pill(mv.taisei.cleared, mv.taisei.ritsuryo, '1840分岐 [ERE]', '#f472b6')}
+        ${pill(mv.td.cleared, mv.td.hard, '世界線B [JPN]', '#38bdf8')}
+        ${pill(mv.cic.cleared, mv.cic.hard, '世界線C [CIC]', '#c084fc')}
+        ${titleTag}
+      </div>
+    `;
+  }
+
   return {
     loadSharedEnma: loadSharedEnma,
     saveSharedEnma: saveSharedEnma,
@@ -394,6 +446,8 @@ window.CIC.Storage = (function () {
     isCicRanked: isCicRanked,
     getClearCount: getClearCount,
     incrementClearCount: incrementClearCount,
+    getMultiverseState: getMultiverseState,
+    renderMultiverseBadgeHtml: renderMultiverseBadgeHtml,
     exportBackupJson: exportBackupJson,
     importBackupJson: importBackupJson
   };

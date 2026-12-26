@@ -270,6 +270,8 @@ window.CIC.Sim = (function () {
       selectedUnitId: 'u1',
       pendingMapAction: null, // 'artillery' | 'recon' | 'reserve' | 'move_advance' | 'move_defend' | 'move_retreat'
 
+      // 敵軍の作戦ドクトリン（OP-02以降で作戦ごとにランダム抽選し、固定ウェーブ暗記を防止）
+      enemyDoctrine: { id: 'practice', label: '標準演習パターン', desc: '実戦演習用の固定進軍パターン' },
       // 答え合わせAAR用
       aarEvents: [],         // { time, type, title, cicView, truthView, officerId }
       snapshots: [],         // 10秒ごとのTruth/Perceivedスナップショット
@@ -290,8 +292,8 @@ window.CIC.Sim = (function () {
       }
     };
 
-    // タイムライン上の敵ウェーブ（練習戦 / 通常本番 / OP-06最終決戦）
-    const WAVES = isPractice ? [
+    // タイムライン上の敵ウェーブ基準テーブル（練習戦 / 通常本番 / OP-06最終決戦）
+    const BASE_WAVES = isPractice ? [
       { at: 6, sector: 'ne_road', type: 'infantry', count: 2, target: 'north_forest' },
       { at: 28, sector: 'se_road', type: 'infantry', count: 2, target: 'south_bridge' },
       { at: 65, sector: 'ne_road', type: 'light', count: 2, target: 'ridge' },
@@ -357,6 +359,67 @@ window.CIC.Sim = (function () {
       { at: 228, sector: 'ne_road', type: 'infantry', count: 3, target: 'city' },
       { at: 262, sector: 'se_road', type: 'tank', count: 3, target: 'city' }
     ])));
+
+    // OP-02〜OP-06では敵軍の作戦ドクトリン（4種）を抽選し、総戦力を保ったまま進軍ルート・主攻翼・タイミングを変動させる
+    const WAVES = (() => {
+      if (isPractice) return BASE_WAVES;
+      const DOCTRINES = [
+        { id: 'standard', label: '標準波状侵攻', desc: '南北から均衡の取れた波状攻撃を展開' },
+        { id: 'feint_north', label: '北翼陽動・南翼主力突破', desc: '序盤に北東へ陽動を送り、中盤以降の主力機甲を南東から集中投入' },
+        { id: 'feint_south', label: '南翼陽動・北翼主力突破', desc: '序盤に南東へ陽動を送り、中盤以降の主力機甲を北東から集中投入' },
+        { id: 'infiltration', label: '浸透・後方強襲重視', desc: '南北反転と前倒し浸透を織り交ぜ、手薄な稜線・HQ裏を突く' }
+      ];
+      const doc = DOCTRINES[Math.floor(Math.random() * DOCTRINES.length)];
+      state.enemyDoctrine = doc;
+      const flipNorthSouth = (doc.id === 'infiltration' && Math.random() < 0.5);
+      const swapSector = (s) => (s === 'ne_road' ? 'se_road' : (s === 'se_road' ? 'ne_road' : s));
+      const swapTarget = (t) => (t === 'north_forest' ? 'south_bridge' : (t === 'south_bridge' ? 'north_forest' : t));
+
+      const transformed = BASE_WAVES.map((w, idx) => {
+        const nw = Object.assign({}, w);
+        // タイミングに自然な揺らぎを付与（初動は最小5秒、終盤は最大312秒に収める）
+        const jitter = (idx === 0) ? Math.floor(Math.random() * 5) : Math.floor((Math.random() - 0.5) * 14);
+        nw.at = Math.max(5, Math.min(312, nw.at + jitter));
+
+        if (doc.id === 'feint_north') {
+          if (idx <= 1) {
+            nw.sector = 'ne_road';
+            if (nw.target === 'south_bridge') nw.target = 'north_forest';
+          } else if (nw.type === 'tank' || idx >= 5) {
+            nw.sector = 'se_road';
+            if (nw.target === 'north_forest') nw.target = 'south_bridge';
+            else if (nw.target === 'ridge' && Math.random() < 0.55) nw.target = 'south_bridge';
+          }
+        } else if (doc.id === 'feint_south') {
+          if (idx <= 1) {
+            nw.sector = 'se_road';
+            if (nw.target === 'north_forest') nw.target = 'south_bridge';
+          } else if (nw.type === 'tank' || idx >= 5) {
+            nw.sector = 'ne_road';
+            if (nw.target === 'south_bridge') nw.target = 'north_forest';
+            else if (nw.target === 'city' && idx < BASE_WAVES.length - 1 && Math.random() < 0.45) nw.target = 'ridge';
+          }
+        } else if (doc.id === 'infiltration') {
+          if (flipNorthSouth) {
+            nw.sector = swapSector(nw.sector);
+            nw.target = swapTarget(nw.target);
+          }
+          if (nw.isFlank || nw.type === 'recon') {
+            nw.at = Math.max(24, nw.at - (12 + Math.floor(Math.random() * 14)));
+            nw.target = 'hq';
+          } else if (nw.type === 'light' && idx >= 2 && Math.random() < 0.5) {
+            nw.target = 'ridge';
+          }
+        } else if (Math.random() < 0.35) {
+          // 標準ドクトリンでも一部ウェーブの南北を入れ替えて固定暗記を防ぐ
+          nw.sector = swapSector(nw.sector);
+          nw.target = swapTarget(nw.target);
+        }
+        return nw;
+      });
+      transformed.sort((a, b) => a.at - b.at);
+      return transformed;
+    })();
 
     // ドラマを生むイベント（練習戦は3段階の実地体験チュートリアル！ OP-02〜05は偽無線を最低1回保証）
     const SCRIPTED_EVENTS = isPractice ? [
@@ -6083,9 +6146,22 @@ window.CIC.Sim = (function () {
             e.x += ((targetSec.x - e.x) / d) * e.speed * step;
             e.y += ((targetSec.y - e.y) / d) * e.speed * step;
           } else if (e.targetSectorId !== 'hq') {
-            // 拠点制圧後は市街地またはHQへ転進
-            const prevSecName = getSector(e.targetSectorId).name;
-            const nextSecId = (e.targetSectorId === 'city') ? 'hq' : 'city';
+            // 拠点制圧後の転進判断（OP-02以降は敵ドクトリン・兵科・味方の手薄さに応じて迂回・浸透を混ぜる）
+            const prevSecId = e.targetSectorId;
+            const prevSecName = getSector(prevSecId).name;
+            let nextSecId = (prevSecId === 'city') ? 'hq' : 'city';
+            if (!isPractice && prevSecId !== 'city') {
+              const docId = (state.enemyDoctrine && state.enemyDoctrine.id) || 'standard';
+              const isFlanker = (e.type === 'recon') || (docId === 'infiltration' && e.type === 'light');
+              const countAlliesAt = (sid) => state.units.filter(u => u.alive && (u.currentSectorId === sid || u.targetSectorId === sid)).length;
+              if (isFlanker && Math.random() < 0.45) {
+                nextSecId = 'hq';
+              } else if ((prevSecId === 'north_forest' || prevSecId === 'south_bridge') && countAlliesAt('ridge') === 0 && Math.random() < 0.40) {
+                nextSecId = 'ridge';
+              } else if (prevSecId === 'ridge' && countAlliesAt('hq') <= 1 && Math.random() < 0.30) {
+                nextSecId = 'hq';
+              }
+            }
             const nextSecName = getSector(nextSecId).name;
             e.targetSectorId = nextSecId;
 

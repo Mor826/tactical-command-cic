@@ -17,7 +17,7 @@
   <meta name="twitter:image" content="https://mor826.github.io/tactical-command-cic/og-image.jpg" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1120'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2338bdf8' stroke-width='2.5' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2338bdf8' stroke-width='2' opacity='0.75'/%3E%3Cline x1='32' y1='8' x2='32' y2='56' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cline x1='8' y1='32' x2='56' y2='32' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cpath d='M32 32 L50 18 A24 24 0 0 1 56 32 Z' fill='%2322c55e' opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%234ade80'/%3E%3Ccircle cx='44' cy='22' r='3' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <title>TACTICAL COMMAND: CIC — 現代戦・情報司令室シミュレーション</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261226v151" />
 </head>
 <body>
   <!-- 狭い画面向けPC推奨バナー -->
@@ -151,7 +151,7 @@
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND: CIC</strong> v1.5.0</span>
+        <span><strong>TACTICAL COMMAND: CIC</strong> v1.5.1</span>
         <button class="btn" id="btnTitleHelp">📖 操作・ルールガイド</button>
         <button class="btn" id="btnTitleArchive" disabled style="border-color:#991b1b;color:#fca5a5;opacity:0.65;" title="EASY / NORMAL / HARD クリアに応じて機密歴史アーカイブが3段階で順次解放されます">🔒 ？？？（クリアで順次解放）</button>
         <button class="btn" id="btnExportSave" title="進行データ・共有閻魔帳・ランキングをJSONファイルへ保存">💾 バックアップ保存</button>
@@ -171,7 +171,7 @@
   </div>
 
   <!-- アーケード風 総合スコアランキングモーダル -->
-  <div class="overlay hidden" id="rankingOverlay" style="z-index: 155;">
+  <div class="overlay hidden" id="rankingOverlay" role="dialog" aria-modal="true" style="z-index: 155;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
         <h2 style="margin:0;">🏆 HIGH SCORE RANKING — 歴代CIC司令官ボード <small id="rankingModeHint" style="font-size:11px;color:#94a3b8;font-weight:400;">（※オンライン＆ローカル）</small></h2>
@@ -208,7 +208,7 @@
   </div>
 
   <!-- ギャラリー画面（人員一覧＆共有閻魔帳） -->
-  <div class="overlay hidden" id="galleryOverlay" style="z-index: 140;">
+  <div class="overlay hidden" id="galleryOverlay" role="dialog" aria-modal="true" style="z-index: 140;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div>
@@ -227,7 +227,7 @@
   </div>
 
   <!-- ブリーフィングモーダル（起動時・作戦開始前） -->
-  <div class="overlay hidden" id="briefingOverlay">
+  <div class="overlay hidden" id="briefingOverlay" role="dialog" aria-modal="true">
     <div class="modal">
       <h2 id="briefTitle">TACTICAL COMMAND: CIC — 第1作戦ブリーフィング</h2>
       <p id="briefSummary" style="line-height:1.6;color:#cbd5e1;">
@@ -255,7 +255,7 @@
   </div>
 
   <!-- 戦術一時停止ポップアップ（OP-01開始時チュートリアル ＆ 今後の緊急イベント割り込み兼用） -->
-  <div class="overlay tactical-popup-overlay hidden" id="tacticalPopupOverlay" style="z-index: 175;">
+  <div class="overlay tactical-popup-overlay hidden" id="tacticalPopupOverlay" role="dialog" aria-modal="true" style="z-index: 175;">
     <div class="modal tactical-popup-card" id="tacticalPopupCard">
       <div class="tactical-popup-top">
         <span class="tactical-popup-badge" id="tacticalPopupBadge">⏸ 戦術ポーズ中 — CICガイド</span>
@@ -281,7 +281,7 @@
   </div>
 
   <!-- 操作・ルールガイドモーダル（初見1分で分かる簡易マニュアル） -->
-  <div class="overlay hidden" id="helpOverlay" style="z-index: 165;">
+  <div class="overlay hidden" id="helpOverlay" role="dialog" aria-modal="true" style="z-index: 165;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h2 style="margin:0;">📖 CIC 簡易マニュアル（1分でわかる司令室ガイド）</h2>
@@ -330,7 +330,7 @@
   </div>
 
   <!-- 作戦記録（完全目隠し通信ログ／?debug=1時は開発ログ切替可）モーダル -->
-  <div class="overlay hidden" id="debugOverlay" style="z-index: 200;">
+  <div class="overlay hidden" id="debugOverlay" role="dialog" aria-modal="true" style="z-index: 200;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h2 id="debugModalTitle">📋 戦線通信ログ（完全目隠し版）</h2>
@@ -345,7 +345,7 @@
   </div>
 
   <!-- 閻魔帳モーダル（人事履歴＋プレイヤー自作プロファイリング） -->
-  <div class="overlay hidden" id="enmaOverlay" style="z-index: 150;">
+  <div class="overlay hidden" id="enmaOverlay" role="dialog" aria-modal="true" style="z-index: 150;">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 id="enmaTitle">閻魔帳（人事ファイル＆プロファイリング）</h2>
@@ -380,7 +380,7 @@
   </div>
 
   <!-- OP-05終了後：緊急防諜査問（内通者告発）モーダル -->
-  <div class="overlay hidden" id="inquisitionOverlay" style="z-index: 145;">
+  <div class="overlay hidden" id="inquisitionOverlay" role="dialog" aria-modal="true" style="z-index: 145;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <h2 style="margin:0;color:#fca5a5;">🚨 緊急防諜査問 — 新政権内通者を名指しせよ</h2>
@@ -402,7 +402,7 @@
   </div>
 
   <!-- 答え合わせAAR＆リプレイオーバーレイ -->
-  <div class="overlay hidden" id="aarOverlay">
+  <div class="overlay hidden" id="aarOverlay" role="dialog" aria-modal="true">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h2>作戦終了 — 答え合わせAAR ＆ 真実リプレイ</h2>
@@ -442,7 +442,7 @@
   </div>
 
   <!-- 作戦後・人事査定（評価S/A/B/C/D）オーバーレイ -->
-  <div class="overlay hidden" id="appraisalOverlay" style="z-index: 125;">
+  <div class="overlay hidden" id="appraisalOverlay" role="dialog" aria-modal="true" style="z-index: 125;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
         <div>
@@ -461,7 +461,7 @@
   </div>
 
   <!-- インターミッションオーバーレイ（予算・陳情・投資・福利厚生・昇進・配置転換・採用） -->
-  <div class="overlay hidden" id="intermissionOverlay" style="z-index: 120;">
+  <div class="overlay hidden" id="intermissionOverlay" role="dialog" aria-modal="true" style="z-index: 120;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div>
@@ -494,7 +494,7 @@
   </div>
 
   <!-- キャンペーン通算エンディング画面（OP-06完走後） -->
-  <div class="overlay hidden" id="endingOverlay" style="z-index: 145;">
+  <div class="overlay hidden" id="endingOverlay" role="dialog" aria-modal="true" style="z-index: 145;">
     <div class="modal wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
         <h2 style="margin:0;">🏆 TACTICAL COMMAND: CIC — キャンペーン通算総括</h2>
@@ -509,7 +509,7 @@
   </div>
 
   <!-- HARDクリア特典：独立市民連邦（CIC）機密歴史アーカイブモーダル -->
-  <div class="overlay hidden" id="archiveOverlay" style="z-index: 160;">
+  <div class="overlay hidden" id="archiveOverlay" role="dialog" aria-modal="true" style="z-index: 160;">
     <div class="modal wide" style="max-width:920px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <div>
@@ -526,15 +526,14 @@
     </div>
   </div>
 
-  <script src="js/audio.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/online.js"></script>
-  <script src="js/archive.js"></script>
-  <script src="js/portraits.js"></script>
-  <script src="js/personnel.js"></script>
-  <script src="js/campaign.js"></script>
-  <script src="js/sim.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/audio.js?v=20261226v151"></script>
+  <script src="js/storage.js?v=20261226v151"></script>
+  <script src="js/online.js?v=20261226v151"></script>
+  <script src="js/portraits.js?v=20261226v151"></script>
+  <script src="js/personnel.js?v=20261226v151"></script>
+  <script src="js/campaign.js?v=20261226v151"></script>
+  <script src="js/sim.js?v=20261226v151"></script>
+  <script src="js/render.js?v=20261226v151"></script>
+  <script src="js/main.js?v=20261226v151"></script>
 </body>
 </html>
