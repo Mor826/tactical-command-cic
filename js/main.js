@@ -1679,14 +1679,19 @@ window.CIC = window.CIC || {};
         </div>
       </div>
 
-      <div class="arcade-entry-box" id="endingRankEntryBox">
-        <div style="font-size:12px;color:#fde047;font-weight:bold;">
-          🕹️ RANKING NAME ENTRY（英数字 3〜10文字）<br>
-          <small style="color:#94a3b8;font-weight:normal;">(作戦計 ${finalSummary.stageScoreSum.toLocaleString()} + 勝利 ${finalSummary.winBonus.toLocaleString()} + 誤射 ${fmtSign(finalSummary.noFfBonus)}${finalSummary.noCivBonus ? ` + 民間0賞 ${finalSummary.noCivBonus.toLocaleString()}` : ''} + 情報/育成 ${(finalSummary.intelBonus + finalSummary.growthBonus).toLocaleString()}${finalSummary.moleBonus ? ` + 防諜 ${finalSummary.moleBonus.toLocaleString()}` : ''} + 組織/人事 ${fmtSign(finalSummary.hqFavorBonus + finalSummary.engagementBonus + finalSummary.hrBonus)}) × 難易度(${finalSummary.diffLabel || 'NORMAL'} ${(finalSummary.diffMult || 1.25).toFixed(2)}x)</small>
+      <div class="arcade-entry-box" id="endingRankEntryBox" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="font-size:11.5px;color:#fde68a;background:rgba(153,27,27,0.3);border:1px dashed #f59e0b;border-radius:5px;padding:5px 8px;">
+          🎁 <strong>ランキング登録特典：</strong>1回登録で機密歴史アーカイブの<strong>クリアランス +1 ボーナス</strong>（NORMALクリア＋登録で全8章完全開示！）＆ 神崎玲奈の順位認定コメント！（空欄・仮名OK／ワンクリック登録可）
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="${escapeHtml(savedCallsign)}" placeholder="ACE-01" />
-          <button class="btn primary" id="btnRegisterRanking" style="padding:7px 14px;font-size:12px;">🏆 ランキングへ登録</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:12px;color:#fde047;font-weight:bold;">
+            🕹️ RANKING NAME ENTRY（英数字 3〜10文字・空欄なら自動割当）<br>
+            <small style="color:#94a3b8;font-weight:normal;">(作戦計 ${finalSummary.stageScoreSum.toLocaleString()} + 勝利 ${finalSummary.winBonus.toLocaleString()} + 誤射 ${fmtSign(finalSummary.noFfBonus)}${finalSummary.noCivBonus ? ` + 民間0賞 ${finalSummary.noCivBonus.toLocaleString()}` : ''} + 情報/育成 ${(finalSummary.intelBonus + finalSummary.growthBonus).toLocaleString()}${finalSummary.moleBonus ? ` + 防諜 ${finalSummary.moleBonus.toLocaleString()}` : ''} + 組織/人事 ${fmtSign(finalSummary.hqFavorBonus + finalSummary.engagementBonus + finalSummary.hrBonus)}) × 難易度(${finalSummary.diffLabel || 'NORMAL'} ${(finalSummary.diffMult || 1.25).toFixed(2)}x)</small>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="inputCicCallsign" class="arcade-input" type="text" maxlength="10" value="${escapeHtml(savedCallsign)}" placeholder="CIC-01" />
+            <button class="btn primary" id="btnRegisterRanking" style="padding:7px 14px;font-size:12px;">🏆 ワンクリック登録</button>
+          </div>
         </div>
       </div>
       <div style="margin:10px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #dc2626;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -1712,18 +1717,23 @@ window.CIC = window.CIC || {};
     if (btnReg) {
       btnReg.addEventListener('click', async () => {
         const inp = document.getElementById('inputCicCallsign');
-        const name = inp ? inp.value.trim() : 'COMMANDER';
+        const autoTag = `CIC-${String(Math.floor(10 + Math.random() * 89))}`;
+        const name = (inp && inp.value.trim()) ? inp.value.trim() : autoTag;
+        if (inp && !inp.value.trim()) inp.value = name;
         if (window.CIC.Storage) {
           btnReg.disabled = true;
           btnReg.textContent = '送信中...';
           const res = window.CIC.Storage.addRankingEntry(name, finalSummary);
+          if (window.CIC.Storage.markCicRanked) window.CIC.Storage.markCicRanked();
           if (window.CIC.Audio) window.CIC.Audio.victoryFanfare();
           let onlineMsg = '';
           let onlineOk = false;
+          let rankPos = null;
           if (window.CIC.Online && window.CIC.Online.isRankingEnabled()) {
             const onRes = await window.CIC.Online.submitScore(res.entry, endingRunId);
             if (onRes && onRes.ok) {
               onlineOk = true;
+              rankPos = onRes.rankPosition || null;
               onlineMsg = onRes.rankPosition ? ` ／ 🌐 オンライン番付 第${onRes.rankPosition}位（全${onRes.totalPlays || '?'}件）！` : ' ／ 🌐 オンライン番付へ登録完了！';
             } else {
               onlineMsg = '（※オンライン送信失敗・ローカル保存済み）';
@@ -1736,8 +1746,17 @@ window.CIC = window.CIC || {};
               difficulty: res.entry.difficulty
             });
           }
+          const newLv = getCurrentArchiveClearance();
+          const kanzakiPos = rankPos ? `全国 第${rankPos}位` : '歴代司令官ボード';
           const box = document.getElementById('endingRankEntryBox');
-          if (box) box.innerHTML = `<div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${escapeHtml(res.entry.callsign)}」（${Number(res.entry.score || 0).toLocaleString()} pt）をランキングへ登録しました！${escapeHtml(onlineMsg)}</div>`;
+          if (box) {
+            box.innerHTML = `
+              <div style="color:#4ade80;font-weight:bold;font-size:12.5px;">✅ コールサイン「${escapeHtml(res.entry.callsign)}」（${Number(res.entry.score || 0).toLocaleString()} pt）をランキングへ登録しました！${escapeHtml(onlineMsg)}</div>
+              <div style="margin-top:6px;padding:7px 10px;background:rgba(127,29,29,0.28);border-left:3px solid #ef4444;border-radius:4px;font-size:11.5px;color:#fecaca;line-height:1.55;">
+                <strong>【神崎 玲奈】</strong>「統幕の戦績ボードに<strong>${kanzakiPos}</strong>で登録完了です。これで査問会も少しは黙るはずですよ。🎁 登録特典として機密アーカイブの閲覧権限を <strong>Lv.${newLv}</strong> へ引き上げておきました！」
+              </div>
+            `;
+          }
           openRankingModal(res.entry.id);
         }
       });
